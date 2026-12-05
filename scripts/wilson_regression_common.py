@@ -185,6 +185,22 @@ GELT_ARCHS = {
     # 9 plaquettes need four bilinear doublings, like 16: W(4x4)'s network.
     ("W33", "matched"): dict(R=3, layers=4, d_model=32, nhead=2, d_qkv=8,
                              mlp_hidden=32),
+    # GELT-2 (2026-12-05; notes/thesis_record.md §5.7, P14): the matched W(4x4)
+    # network with a static signed kernel κ[h, c, offset] under the softmax
+    # and/or a covariant pre-norm (gelt/blocks.py, GEMHSA docstring). The width
+    # is re-matched to Table V's 39 905, never below the L-CNN by more than the
+    # original 0.8%:
+    #   v2     both options, d_model 31  -> 40 075 real DOFs (+0.4%)
+    #   v2_sk  κ only,       d_model 31  -> 39 951 (+0.1%)
+    #   v2_pn  pre-norm only, d_model 32 -> 39 697 (-0.5%)
+    # The two singletons attribute whatever v2 does. The figure never picks a
+    # v2 size as GELT's "best" unless asked (--size=v2).
+    ("W44", "v2"):      dict(R=3, layers=4, d_model=31, nhead=2, d_qkv=8,
+                             mlp_hidden=32, static_kernel=True, prenorm=True),
+    ("W44", "v2_sk"):   dict(R=3, layers=4, d_model=31, nhead=2, d_qkv=8,
+                             mlp_hidden=32, static_kernel=True),
+    ("W44", "v2_pn"):   dict(R=3, layers=4, d_model=32, nhead=2, d_qkv=8,
+                             mlp_hidden=32, prenorm=True),
 }
 
 # ── The CNN arm ──────────────────────────────────────────────────────────────
@@ -397,6 +413,10 @@ def build_gelt(target, size, L, init_scale=None, qk_init_scale=None,
         qk_init_scale=(GELT_QK_INIT_SCALE if qk_init_scale is None
                        else qk_init_scale),
         mlp_zero_init=mlp_zero_init,
+        # The GELT-2 options (gelt/blocks.py GEMHSA docstring); absent from
+        # every pre-2026-12-05 entry, so those build exactly as before.
+        static_kernel=spec.get("static_kernel", False),
+        prenorm=spec.get("prenorm", False),
     )
     return model, real_dofs(model), spec
 

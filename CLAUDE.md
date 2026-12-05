@@ -98,7 +98,10 @@ before quoting any number.
   and on no physics task. What survives of "robustness" is a failure-rate
   asymmetry on SU(2) tasks, reversed on Z₂ in distribution, absent in 1+1D.
   **Path-averaged transport has never been shown to pay on accuracy and has
-  never been ablated on the glueball** (§11 P3 of the record).
+  never been ablated on the glueball** (§11 P3 of the record). On the 0⁺⁺ the
+  two architectures learn **the same operator** (|corr| 0.985, same own loss,
+  both behind `shapes_sm`; record §5.7): there the architecture is not the
+  variable, and GELT-2 is aimed at the K-state spectrum instead (P14).
 - **Vacuum wavefunctional (§11 P12, ens0).** On the exact vacuum score the
   classical ansatz leaves ε = 0.020 (a rescaled 3D Wilson action alone 0.149;
   smeared loop shapes are the lever). GELT, frozen-α and our L-CNN residual over
@@ -207,6 +210,12 @@ implementation (MIT, Favoni et al. 2012.12901), layer sources only, tracked so
   table, Q_s/K/`rope_freq` are not allocated, and `value_path` is literally the
   same method in both modes. Still a *softmax*, so the ablation removes
   input-dependence (M1) without removing boundedness (M2).
+  **GELT-2 options** (2026-12-05, off by default, record §5.7 / P14):
+  `static_kernel` multiplies α by a free signed κ[h, c, offset] (init 1, so a
+  run starts as GELT; with α uniform the layer is a static per-channel kernel
+  over the ball), `prenorm` is a covariant pre-LN RMS norm (Tr W†W is gauge
+  invariant; at ε = 0 each sublayer is degree 0 in its input). Wired as
+  `WR_SIZE=v2|v2_sk|v2_pn` and `GLUEBALL_STATIC_KERNEL` / `GLUEBALL_PRENORM`.
 - **`glueball.py`** — classical 0⁺⁺ spectroscopy. Time is lattice axis 0.
   - `ape_smear(U, group, alpha=0.5, n_steps=1, directions=None)` — spatial-only
     APE smearing (time links untouched, so the transfer-matrix interpretation

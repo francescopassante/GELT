@@ -39,6 +39,13 @@ changes the signal-to-noise at the plateau distance by a few per cent at most.
 The regression of O(t ± a) on the present slice is what table 4 measures in a
 linear span; scripts/train_distill.py is the same regression with a network.
 
+  5. THE MATCHED L-CNN ON THE SAME FOOTING (added 2026-12-05). Tables 2–3 for
+     our L-CNN (dumps/p2 on ens0 — the clean 20-epoch rerun of §5.2 — and the
+     shootout's ens1 dump), paired with the 4-level GELT on the same test
+     configurations: L(GELT) − L(L-CNN), what each adds to the other, and the
+     correlation of the two Ō. It answers whether the deficit of table 2 is
+     GELT's or shared (notes/thesis_record.md §5.7).
+
 Usage:  python scripts/variational_headroom.py [--m-ref=0.313] [--eps=1e-4]
                                                [--hs=<dump>] [--out=<stem>]
 """
@@ -69,6 +76,11 @@ HS_BLOCKS = 200
 ENS = {"run5": "", "ens1": "_ens1", "ens2": "_ens2"}
 NETS = {"4lv": "sm0-2-4-6", "7lv": "sm0-2-4-6-8-12-16"}
 ARMS = ("published", "deep", "shapes_sm", "full")
+# Table 5: the matched L-CNN (GLUEBALL_ARCH=lcnn) beside the 4-level GELT.
+LCNN_DUMPS = {
+    "run5": "dumps/p2/best_glueball_lcnn_sm0-2-4-6_p2_test_obars.pt",
+    "ens1": "dumps/lcnn_shootout/best_glueball_lcnn_sm0-2-4-6_ens1_test_obars.pt",
+}
 
 
 # ── correlators ───────────────────────────────────────────────────────────────
@@ -313,6 +325,56 @@ def main():
         say(f"   {lv}  span {span:17s}: " + "  ".join(
             f"a={a + 1}: {m[a]:.3f}({s[a] * 1e3:.0f})" for a in range(3)))
         result[f"eta_{lv}_{span}"] = (m, s)
+
+    # ── 5. the matched L-CNN on the same footing ──────────────────────────────
+    say("\n5. THE MATCHED L-CNN, paired with the 4-level GELT on the same test configurations."
+        "\n   ΔL as in table 2 (positive = behind the arm); union as in table 3.")
+    t5, nets = {}, []
+    for ens, ldump in LCNN_DUMPS.items():
+        gdump = f"dumps/best_glueball_gelt_{NETS['4lv']}{ENS[ens]}_test_obars.pt"
+        cache = f"dumps/su2_fair_fight_obars_{ens}.pt"
+        if not all(os.path.exists(f) for f in (ldump, gdump, cache)):
+            say(f"   ({ens}: a dump is missing; skipped)")
+            continue
+        g = torch.load(gdump, weights_only=False)["gelt_obar"].double()
+        lc = torch.load(ldump, weights_only=False)["gelt_obar"].double()
+        F = torch.load(cache, weights_only=False)["bases"]
+        n = g.shape[0]
+        for arm in ("deep", "shapes_sm", "full"):
+            if arm not in F:
+                continue
+            Bs = unit(F[arm].double())
+
+            def f5(m, Bs=Bs):
+                Cl = corr1(lc[m], 3)
+                Cc = crossfit(Bs[:, m], EPS)
+                Cu = crossfit(torch.cat([Bs[:, m], unit(lc[None, m])]), EPS)
+                return torch.stack([loss_of(Cl) - loss_of(Cc), loss_of(Cu) - loss_of(Cc)])
+
+            v, e = jackknife(f5, n, BLOCK)
+            t5.setdefault(arm, []).append((v, e))
+
+        def fnet(m):
+            Cg, Cl = corr1(g[m], 3), corr1(lc[m], 3)
+            Cu = crossfit(torch.stack([unit(g[None, m])[0], unit(lc[None, m])[0]]), EPS)
+            rho = torch.corrcoef(torch.stack([g[m].flatten(), lc[m].flatten()]))[0, 1]
+            return torch.stack([loss_of(Cg) - loss_of(Cl), loss_of(Cu) - loss_of(Cg), rho.abs()])
+
+        v, e = jackknife(fnet, n, BLOCK)
+        nets.append((ens, v, e))
+    for arm, rows in t5.items():
+        m, s_ = combine(rows)
+        say(f"   L-CNN − {arm:9s}: ΔL {pm(m[0], s_[0])} ({m[0] / s_[0]:+.1f}σ)"
+            f"   union adds {pm(m[1], s_[1])}")
+        result[f"lcnn_own_{arm}"] = (m, s_)
+    if nets:
+        m, s_ = combine([(v[:2], e[:2]) for _, v, e in nets])
+        say(f"   L(GELT) − L(L-CNN)        {pm(m[0], s_[0])} ({m[0] / s_[0]:+.1f}σ)   ["
+            + "   ".join(f"{ens} {pm(v[0], e[0])}" for ens, v, e in nets) + "]")
+        say(f"   L(GELT ∪ L-CNN) − L(GELT) {pm(m[1], s_[1])}")
+        say("   |corr(Ō_GELT, Ō_L-CNN)|   "
+            + "   ".join(f"{ens} {v[2]:.3f}({e[2] * 1e3:.0f})" for ens, v, e in nets))
+        result["gelt_vs_lcnn"] = (m, s_)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     torch.save(result, OUT + ".pt")

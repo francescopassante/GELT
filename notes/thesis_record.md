@@ -61,6 +61,7 @@ and are kept as they were.
 | L17 | The attention field reads the ensemble, not the training β (cross-β matrix) | ESTABLISHED (Z₂) | §4.1 |
 | L18 | GELT ties our matched L-CNN on the glueball: ΔA₀ = +0.012 ± 0.009 | ESTABLISHED for **our reimplementation** | §5.2 |
 | L19 | GELT beats the authors' L-CNN on the glueball: ahead in 4 of 4 pairings, median +0.101 on ens0, GELT's worst run above their best | ESTABLISHED as an accuracy gap at n = 3 on one ensemble; **its cause (representation vs optimisation) is OPEN** | §5.2 |
+| L19′ | On the 0⁺⁺ GELT and our matched L-CNN learn the **same operator**: \|corr(Ō)\| = 0.984 / 0.986, L(GELT) − L(L-CNN) = −0.0032 ± 0.0012 (ens0 −0.0000 ± 0.0018), both behind `shapes_sm` on their own loss (+0.018 ± 0.004, +0.022 ± 0.004), neither adds to it nor to the other (−0.0006 ± 0.0017): the architecture is not the variable on this task | ESTABLISHED (2026-12-05, offline, one net per arm per ensemble) | §5.7 |
 | L20 | "Attention buys robustness" | **QUALIFIED** to a failure-rate asymmetry on SU(2) tasks that reverses on Z₂ in distribution and is absent in 1+1D | §5.4 |
 | L21 | Input-dependent offset weighting (M1) pays | ESTABLISHED on a constructed target (6/6, p = 0.031); on physics tasks 0 of 3, plus the vacuum score (§11 P12) at **one seed**: +0.0009 ± 0.0001 (σ without training noise, 7% of the gain, reversed on the off-distribution `smear` ladder, M1-free L-CNN level or ahead, and frozen-α *ahead* on the exact relative weights — median χ² ratio 0.48 vs 0.76) | §5.3, §11 P12 |
 | L22 | The softmax is worth ≈ 0.48 of R² at matched parameters | ESTABLISHED, as *trainability*; its split into sign / normalisation / bound RETRACTED | §5.3 |
@@ -866,6 +867,90 @@ writing training code.** It stopped the topology study in ~4 GPU-hours instead
 of 60–100, and moved two designs before they ran. This is the durable output of
 five attempts and is worth a section of the thesis on its own.
 
+
+### 5.7 On the 0⁺⁺ the architecture is not the variable — and GELT-2 (2026-12-05)
+
+`python scripts/variational_headroom.py`, table 5 (offline, ~1 min with
+tables 1–4): §3.8's own-loss test applied to our L-CNN — the clean ens0 rerun
+(`dumps/p2/`) and the shootout's ens1 dump — paired with the 4-level GELT on
+the same 400 test configurations, classical arms cross-fitted as in §3.8.
+
+| | ens0 (run5) | ens1 | combined |
+|---|---|---|---|
+| L(GELT) − L(`shapes_sm`) | +0.016 ± 0.007 | +0.020 ± 0.005 | +0.018 ± 0.004 |
+| L(L-CNN) − L(`shapes_sm`) | +0.016 ± 0.007 | +0.025 ± 0.005 | +0.022 ± 0.004 |
+| L(GELT) − L(L-CNN) | −0.0000 ± 0.0018 | −0.0056 ± 0.0015 | −0.0032 ± 0.0012 |
+| \|corr(Ō_GELT, Ō_L-CNN)\| | 0.984 | 0.986 | |
+| L(GELT ∪ L-CNN) − L(GELT) | | | −0.0006 ± 0.0017 |
+
+Each net added to `shapes_sm`: GELT −0.0004 ± 0.0005, L-CNN −0.0006 ± 0.0005.
+Raw losses on ens0: −0.57108 (GELT), −0.57106 (L-CNN).
+
+**What it licenses.** Two aggregation mechanisms at opposite ends — static
+per-channel kernels on 13 axis shifts, and convex configuration-dependent
+weights over the radius-2 ball shared by the channels of a head — land on the
+same operator at the same loss, both ≈ 0.02 behind the optimal linear
+combination of smeared rectangles built from the same four levels, and neither
+adds to that span. A1's tie (§5.1) is therefore not two different operators of
+equal quality, and §3.8's deficit is shared, so it is not a GELT-specific
+bottleneck. Corollary: **no change to GELT's aggregation can be expected to
+give it an accuracy advantage over the L-CNN on the 0⁺⁺.** P3 and the frozen-α
+0⁺⁺ batch (`scripts/frozen_alpha_batch.sh`, wired, never run) are predicted
+null and are worth running only for main.tex's limitations sentence. One net
+per arm per ensemble; the A1 L-CNN init seeds of P7 would firm it up.
+
+**Why, structurally** (analysis, not measurement):
+- Variational spectroscopy has a *linear* optimum — the best combination in a
+  span. A nonlinear architecture changes only how efficiently it gets there,
+  and P11 excluded the loss as what stops it.
+- What separates GELT from an L-CNN is that the score is
+  Re Tr[Q†K̃] = ½(‖Q‖² + ‖K̃‖² − ‖Q − K̃‖²): the softmax is, up to the key norm
+  and RoPE, a Gaussian kernel on the distance between the local field and the
+  transported neighbour — a gauge-covariant non-local-means filter. It pays
+  where the target needs *selection*; in pure gauge theory such observables are
+  mostly defined by a classical algorithm (flow, clusters), criterion 4 of §5.6.
+- **Correction to P12's V4 premise.** The Greensite–Olejník kernel depends on
+  the field through the covariant Laplacian, which is *linear in transported
+  fields*: frozen α and the L-CNN have it too. V4 ≈ 0 was the expected outcome,
+  not a failed prediction for M1.
+- Per layer, GELT's bilinear kernel is
+  ω_{o,i,j,n}(x) = Σ_{h,c} M_{o,hc} A*_{hc,i} B_{hc,j} α_{h,n}(x): H convex
+  offset kernels per layer, each shared by every channel of its head (2 per
+  layer, 8 in the glueball net), against one free kernel per (out, in) channel
+  pair in an L-Conv. The leading candidate for §2.4's 16× on a fixed-shape
+  target; by the table above, not what limits the 0⁺⁺.
+- GELT's one measured asset is trainability (§5.4), and it is not by
+  construction: the K = 4 net explodes on ≈ 0.17% of configurations (P13) —
+  the value path doubles the polynomial degree per layer and nothing
+  normalises it.
+
+**GELT-2 — what was built** (`gelt/blocks.py`, GEMHSA docstring; both options
+off by default, every existing run and checkpoint bit-identical):
+- `static_kernel=True`: the weight on offset n of channel c of head h is
+  κ[h, c, n]·α[h, n](x), κ real and signed, initialised to 1 after every random
+  draw (so a run starts where GELT starts). With α uniform it is a static,
+  signed, per-channel kernel over the whole ball — GELT then contains a
+  separable static-kernel network and the softmax is a content-dependent
+  modulation of it; the sign lives in κ, so the softmax that buys trainability
+  (§5.3) is kept. +H·d_qkv·n_off reals per layer.
+- `prenorm=True`: pre-LN covariant RMS norm, W_c → g_c·W_c/r with
+  r² = mean_c Tr[W_c†W_c]/nc + ε, a gauge-invariant scalar. At ε = 0 each
+  sublayer is exactly degree 0 in its input, so the stack grows at most
+  additively in depth: "does not diverge" becomes a property, not a count.
+- Tests (`tests/test_blocks.py`, GELT-2 section): the optimised path against
+  the written-out oracle for SU(2), SU(3), Z₂ × softmax/frozen × the three flag
+  combinations (outputs and input gradients to 1e−12/1e−11); equivariance
+  (SU(2) both gates, Z₂); κ ≡ 1 reproducing the published block (same draws,
+  output to 1e−14); one κ row building the covariant central difference
+  U₁(x)W(x+1̂)U₁†(x) − U₁†(x−1̂)W(x−1̂)U₁(x−1̂) from the links, which no convex α
+  can; the normalised sublayer degree 0 (against a > λ growth without it); the
+  stack's increments not growing with the field (and growing > 10⁴× without the
+  norm); parameter count and no dead parameters.
+- Wiring: `WR_SIZE=v2|v2_sk|v2_pn` (W⁴ˣ⁴ at 40 075 / 39 951 / 39 697 real DOFs
+  against the L-CNN's 39 905; the figure never picks a `v2` size unless asked)
+  and `GLUEBALL_STATIC_KERNEL` / `GLUEBALL_PRENORM` (tags `_sk`, `_pn`;
+  15 693 → 16 957 real DOFs with both). Readings in §11 P14.
+
 ---
 
 ## 6. The baseline itself
@@ -1540,6 +1625,39 @@ For the K = 8 run: the instability may grow with K, so its labelling run reads
 the dropped-orbit count first; and the net found the 2⁺⁺ unsupervised, at
 Ê(1) = 0.61–0.65 — a result in itself only once a classical E/T2 basis exists
 to compare with (`spectrum_hs_eval.py`'s E bases, not written).
+
+**P14 — GELT-2 against the L-CNN. Written 2026-12-05, before any run.**
+§5.7 rules out an architectural advantage on the single-operator 0⁺⁺. Two
+stages, each with its readings fixed here.
+
+*Stage 1 — does κ close §2.4's 16×? V100, 9 runs × ~18 min.*
+`WR_ARCH=gelt WR_TARGETS=W44 WR_SIZES=v2,v2_sk,v2_pn WR_SEEDS=3 WR_PARTS=train
+bash scripts/wilson_regression.sh`, everything else as §2.4 (lr 1e−3, 100
+epochs). Read Δlog₁₀ `mse_avg` against the L-CNN's three seeds, as §2.4's
+1.21 ± 0.22 was. **R-K1**: `v2_sk` at Δlog₁₀ ≤ 0.60 (half the gap closed) with
+its range disjoint from `matched`'s → the shared convex offset kernel was the
+per-layer bottleneck on fixed-shape targets; §2.4's cause is named and P6(ii),
+(iii) are superseded. **R-K0**: `v2_sk` within ±0.3 of `matched` → it is not;
+P6(ii) (heads) stands. `v2_pn` against `matched` is reported: the norm is
+for stability, and if it costs > 0.3 dex on 3 of 3 seeds that is a trade
+stage 2 must state. `v2` is read only beside its two singletons.
+
+*Stage 2 — the K-state spectrum, where trainability is accuracy. V100, ~15 h
+per GELT run.* K = 8 Ky Fan (P13's next run; the 0⁺⁺* needs K ≥ 7) on ens0,
+three init seeds per arm: GELT-2 (`--static-kernel --prenorm`), our L-CNN
+(`GLUEBALL_ARCH=lcnn`, width matched), the authors' (`lcnn_ref`); plain GELT
+at K = 8 is P13's own run, one seed, for attribution. Missing before it can
+run: `kyfan_batch.sh` knows neither the GELT-2 flags nor the L-CNN arms, and
+no script pairs Σ Ê_n(1) across dumps. *Failure* (fixed now): best validation
+Ky Fan loss within 5% of the untrained twin's, or any level with more than 10%
+of its C(0) on one test configuration, or any test output beyond 10σ.
+*Readings*: per paired seed, Σ_{n<8} Ê_n(1) cross-fitted on the test split (the
+objective) and Ê₀(1). **R-G1** GELT-2 below an arm on Σ Ê in 3 of 3 seeds and
+≥ 3σ combined, with no more failures → "a clear advantage over that arm",
+quoted with the failure counts (Fisher). **R-G0** |Δ| < 2σ → a tie, and the
+failure counts are the only comparison. **R-G−** the arm ahead at ≥ 3σ.
+Honest prior: R-G1 likely against `lcnn_ref` (A2 already at K = 1), open
+against ours.
 
 **Worth running only for completeness** (cheap, offline): the excited-state
 gate on the `deep` basis (`gevp_eigenvalues(..., truncate=True)`, second

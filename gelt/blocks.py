@@ -217,6 +217,42 @@ class GEMHSA(nn.Module):
     offsets — is falsified; signed combinations are still available in the
     channel mix and the residual stream, and forbidding them *inside one
     aggregation* is worth 0.44 of R².
+
+    **Two further options, both off by default** (so every existing caller and
+    checkpoint is bit-identical), written 2026-12-05 as "GELT-2"
+    (``notes/thesis_record.md`` §5.7, P14):
+
+    * ``static_kernel=True`` — the weight on offset n of channel c of head h
+      becomes ``κ[h, c, n] · α[h, n](x)``, with ``κ`` a free *real, signed*
+      table initialised to 1. Without it the layer's whole geometric freedom is
+      H convex kernels over the ball, each shared by every channel of its head
+      (2 per layer, 8 in the whole glueball net), where an L-Conv has one free
+      kernel per (out, in) channel pair. With it: at ``κ ≡ 1`` the block *is*
+      the block above (same random draws; the output agrees up to summation
+      order); with α uniform
+      (``alpha_mode="frozen"`` and the logits at 0) the weight is ``κ/n_off``, a
+      static, signed, per-channel kernel over the whole L1-ball — a separable
+      static-kernel layer of the L-Conv + L-Bilin kind — so the architecture
+      *contains* a static-kernel network and the softmax becomes a
+      content-dependent modulation of it. The sign lives in κ, not in α: the
+      signed-α ladder above showed that removing the softmax costs
+      trainability, so the softmax is kept and the convexity constraint is
+      lifted next to it instead. Cost: ``H·d_qkv·n_offsets`` reals per layer
+      (300 on the glueball net, +8%).
+    * ``prenorm=True`` — a covariant RMS norm on the block's input, before the
+      augmentation: ``W_c(x) → g_c · W_c(x) / r(x)``, with
+      ``r(x)² = mean_c Tr[W_c†W_c](x)/nc + ε`` and ``g_c`` a learned real gain
+      (init 1). ``Tr W†W`` is invariant under ``W → ΩWΩ†``, so the division is by
+      a gauge-invariant scalar and equivariance is exact. The residual stream
+      itself is not normalised (pre-LN, as in a standard transformer). With
+      ``ε = 0`` the sublayer is **exactly degree 0** in its input — ``f(λW) =
+      f(W)`` — so whatever the field does, each block adds a term bounded by
+      its weights alone and the stack grows at most additively in depth, where
+      the bilinear value path otherwise doubles the polynomial degree per
+      layer. This is the property the K = 4 Ky Fan net lacked when it exploded
+      on ≈ 0.17% of configurations (§11 P13), and the one the L-CNN's failure
+      counts (§5.4) point at; with it "does not diverge" is a property of the
+      architecture rather than a count.
     """
 
     def __init__(
@@ -233,6 +269,9 @@ class GEMHSA(nn.Module):
         init_scale: float = 1.0,
         qk_init_scale: float = 1.0,
         alpha_mode: str = "softmax",
+        static_kernel: bool = False,
+        prenorm: bool = False,
+        norm_eps: float = 1e-6,
     ):
         super(GEMHSA, self).__init__()
         _modes = ("softmax", "frozen", "signed", "signed_bounded", "signed_l1")
@@ -425,6 +464,40 @@ class GEMHSA(nn.Module):
         self.w_mix = nn.Parameter(
             torch.randn(self.C, self.H, self.d_qkv, dtype=dtype) * sigma_mix
         )
+
+        # GELT-2 options (class docstring). Both are allocated *after* every
+        # random draw above and initialised deterministically, so switching them
+        # on consumes no RNG: a static_kernel block and a plain one built from
+        # the same seed have identical w_QKV / w_mix, and at κ ≡ 1 the same
+        # output up to the summation order over offsets (1e-16 in complex128).
+        # Real dtype, like alpha_logits: they are real weights.
+        real_dtype = torch.empty(0, dtype=dtype).real.dtype
+        self.static_kernel = bool(static_kernel)
+        if self.static_kernel:
+            self.kappa = nn.Parameter(
+                torch.ones(self.H, self.d_qkv, self.n_offsets, dtype=real_dtype)
+            )
+        self.prenorm = bool(prenorm)
+        self.norm_eps = float(norm_eps)
+        if self.prenorm:
+            self.norm_gain = nn.Parameter(torch.ones(self.C, dtype=real_dtype))
+
+    def covariant_norm(self, W):
+        """``W_c → g_c · W_c / r`` with ``r² = mean_c Tr[W_c†W_c]/nc + ε`` per site.
+
+        ``(B, C, *Λ, nc, nc)`` in and out. ``Tr W†W`` is the squared Frobenius
+        norm, a gauge-invariant real scalar, so this is a covariant map; with
+        ``ε = 0`` it is exactly invariant under ``W → λW``. Only called when
+        ``prenorm`` is set.
+        """
+        nc = W.shape[-1]
+        sq = W.abs().pow(2).sum(dim=(-2, -1))  # (B, C, *Λ): Tr W_c†W_c
+        r = (sq.mean(dim=1, keepdim=True) / nc + self.norm_eps).sqrt()
+        # .real fallback, as in rope_score: a module-wide ``.to(complex_dtype)``
+        # (the tests cast the whole block) would upcast this real tensor.
+        gain = self.norm_gain.real if self.norm_gain.is_complex() else self.norm_gain
+        scale = gain.to(r.dtype).view(1, -1, *([1] * (r.dim() - 2))) / r
+        return W * scale.unsqueeze(-1).unsqueeze(-1).to(W.dtype)
 
     def augment(self, W):
         # Channel augmentation: (B, C, *Λ, nc, nc) -> (B, 2C+1, *Λ, nc, nc).
@@ -678,7 +751,15 @@ class GEMHSA(nn.Module):
         """
         # alpha: (B, H, n_off, *Λ) → (B, H, 1, n_off, *Λ, 1, 1) to broadcast
         # over the d_qkv and the two color axes.
-        alpha_b = alpha.unsqueeze(2).unsqueeze(-1).unsqueeze(-1)
+        alpha_b = alpha.unsqueeze(2)
+        if self.static_kernel:
+            # κ[h, c, n] · α[h, n](x): the per-channel static kernel, modulated
+            # by the head's offset weights. (B, H, d_qkv, n_off, *Λ) real — an
+            # eighth of Ṽ's size at nc = 2, against which it is multiplied next.
+            kappa = self.kappa.real if self.kappa.is_complex() else self.kappa
+            view = (1, self.H, self.d_qkv, self.n_offsets) + (1,) * (alpha.dim() - 3)
+            alpha_b = alpha_b * kappa.to(alpha.dtype).view(view)
+        alpha_b = alpha_b.unsqueeze(-1).unsqueeze(-1)
         V_weighted = (alpha_b * V_tilde).sum(dim=3)  # (B, H, d_qkv, *Λ, nc, nc)
         Q_v_dag = self.gaugegroup.dagger(Q_v)  # (B, H, d_qkv, *Λ, nc, nc)
         # Two value-path branches with separate learnable scalar weights:
@@ -829,8 +910,10 @@ class GEMHSA(nn.Module):
             T_dag = self.gaugegroup.dagger(T)
 
         # Augment, then mix channels to build Q, K, V of shape
-        # (B, H, d_qkv, *Λ, nc, nc).
-        W_aug = self.augment(W)  # (B, C', *Λ, nc, nc), contiguous
+        # (B, H, d_qkv, *Λ, nc, nc). With ``prenorm`` the sublayer reads the
+        # covariantly normalised field; the residual below still adds to W.
+        W_in = self.covariant_norm(W) if self.prenorm else W
+        W_aug = self.augment(W_in)  # (B, C', *Λ, nc, nc), contiguous
         B = W_aug.shape[0]
         trailing = W_aug.shape[2:]  # (*Λ, nc, nc)
 
@@ -987,7 +1070,8 @@ class GELT(nn.Module):
     ``alpha_mode`` is threaded to every GEMHSA layer: ``"softmax"`` is the
     architecture, ``"frozen"`` is the M1 ablation, and ``"signed"`` /
     ``"signed_bounded"`` decompose what the softmax does besides reading the
-    input (see ``GEMHSA``).
+    input (see ``GEMHSA``). So are ``static_kernel`` and ``prenorm``, the two
+    GELT-2 options (off by default; see ``GEMHSA``).
     """
 
     def __init__(
@@ -1012,6 +1096,8 @@ class GELT(nn.Module):
         grad_checkpoint: bool = False,
         in_channels: int | None = None,
         alpha_mode: str = "softmax",
+        static_kernel: bool = False,
+        prenorm: bool = False,
     ):
         # Plaquette input -> D(D-1)/2 plaquettes per site. Callers stacking
         # extra adjoint channels (e.g. plaquettes at several APE smearing
@@ -1067,6 +1153,8 @@ class GELT(nn.Module):
                     init_scale=init_scale,
                     qk_init_scale=qk_init_scale,
                     alpha_mode=alpha_mode,
+                    static_kernel=static_kernel,
+                    prenorm=prenorm,
                 )
                 for i in range(gemhsa_layers)
             ]

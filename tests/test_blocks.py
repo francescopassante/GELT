@@ -108,6 +108,31 @@ def test_rope_gemhsa_gauge_equivariance_z2():
 # ---------------------------------------------------------------------------
 
 
+def _oracle_norm(blk, W):
+    """The GELT-2 covariant pre-norm written out, independently of
+    ``GEMHSA.covariant_norm``: ``Tr W†W`` by einsum, its channel mean, the gain.
+    The identity when the block has no ``prenorm``."""
+    if not getattr(blk, "prenorm", False):
+        return W
+    nc = W.shape[-1]
+    fro2 = torch.einsum("bc...ij,bc...ij->bc...", W.conj(), W).real
+    r = torch.sqrt(fro2.mean(dim=1, keepdim=True) / nc + blk.norm_eps)
+    gain = blk.norm_gain.real if blk.norm_gain.is_complex() else blk.norm_gain
+    s = gain.view(1, -1, *([1] * (r.dim() - 2))) / r
+    return W * s[..., None, None]
+
+
+def _oracle_weight(blk, alpha):
+    """``α`` → the weight the value path applies, ``(B, H, d|1, n_off, *Λ)``:
+    ``α`` broadcast over channels, times ``κ[h, c, n]`` when the block has a
+    static kernel."""
+    w = alpha.unsqueeze(2)
+    if getattr(blk, "static_kernel", False):
+        kappa = blk.kappa.real if blk.kappa.is_complex() else blk.kappa
+        w = w * kappa.view(1, blk.H, blk.d_qkv, blk.n_offsets, *([1] * blk.D))
+    return w
+
+
 def _oracle_forward(blk, W, T):
     """The pre-optimisation pipeline, written out: two gathers + a concat, the
     identity slot prepended inside the block, ``apply_rope`` on the transported
@@ -122,7 +147,7 @@ def _oracle_forward(blk, W, T):
     T_full = torch.cat([ident, T], dim=1)
     T_dag_full = torch.cat([ident, blk.gaugegroup.dagger(T)], dim=1)
 
-    W_aug = blk.augment(W)
+    W_aug = blk.augment(_oracle_norm(blk, W))
     trailing = W_aug.shape[2:]
     QKV = torch.matmul(
         blk.w_QKV.view(4 * blk.H * blk.d_qkv, blk.C_prime),
@@ -151,7 +176,7 @@ def _oracle_forward(blk, W, T):
     else:
         alpha = score / blk.n_offsets
     V_weighted = (
-        alpha.unsqueeze(2).unsqueeze(-1).unsqueeze(-1) * V_tilde
+        _oracle_weight(blk, alpha).unsqueeze(-1).unsqueeze(-1) * V_tilde
     ).sum(dim=3)
     out = torch.matmul(blk.gaugegroup.dagger(Q_v), V_weighted)
 
@@ -569,7 +594,7 @@ def _frozen_oracle_forward(blk, W, T):
     T_full = torch.cat([ident, T], dim=1)
     T_dag_full = torch.cat([ident, blk.gaugegroup.dagger(T)], dim=1)
 
-    W_aug = blk.augment(W)
+    W_aug = blk.augment(_oracle_norm(blk, W))
     trailing = W_aug.shape[2:]
     QKV = torch.matmul(
         blk.w_QKV.view(2 * blk.H * blk.d_qkv, blk.C_prime),
@@ -584,7 +609,7 @@ def _frozen_oracle_forward(blk, W, T):
     alpha = torch.softmax(blk.alpha_logits, dim=1)  # (H, n_off)
     alpha = alpha.view(1, blk.H, blk.n_offsets, *([1] * blk.D))
     V_weighted = (
-        alpha.unsqueeze(2).unsqueeze(-1).unsqueeze(-1) * V_tilde
+        _oracle_weight(blk, alpha).unsqueeze(-1).unsqueeze(-1) * V_tilde
     ).sum(dim=3)
     out = torch.matmul(blk.gaugegroup.dagger(Q_v), V_weighted)
 
@@ -917,3 +942,324 @@ def test_signed_l1_keeps_the_softmax_unit_gain():
     # The softmax arm has Σ α = 1 with α ≥ 0; this one has Σ|α| = 1 and both
     # signs. The two coincide only if no weight is ever negative.
     assert (a.sum(dim=2) - 1.0).abs().max() > 1e-3
+
+
+# ---------------------------------------------------------------------------
+# GELT-2: static kernel × attention, covariant pre-norm (thesis_record §5.7)
+# ---------------------------------------------------------------------------
+#
+# Two options, both off by default. ``static_kernel`` multiplies the head's
+# offset weights by a free signed table κ[h, c, n]; ``prenorm`` divides the
+# block's input by a gauge-invariant per-site RMS. Pinned here: the optimised
+# path against the written-out oracle, equivariance, that κ ≡ 1 *is* the
+# published block, that κ reaches a signed difference no convex α can, that the
+# normalised sublayer is degree 0 in its input, and that the stack's increments
+# stop growing with the field.
+
+GELT2_FLAGS = [(True, False), (False, True), (True, True)]
+
+
+def _randomise_gelt2(module, seed):
+    """Move κ off 1 (signed) and the gains off 1, so a test that passes is not
+    passing because the new parameters sit at their identity values."""
+    g = torch.Generator().manual_seed(seed)
+    with torch.no_grad():
+        for name, p in module.named_parameters():
+            if name.endswith("kappa"):
+                p.copy_(torch.randn(p.shape, generator=g, dtype=torch.float64))
+            elif name.endswith("norm_gain"):
+                p.copy_(0.5 + torch.rand(p.shape, generator=g, dtype=torch.float64))
+
+
+def _dofs(m):
+    return sum(p.numel() * (2 if p.is_complex() else 1) for p in m.parameters())
+
+
+@pytest.mark.parametrize("static_kernel, prenorm", GELT2_FLAGS)
+@pytest.mark.parametrize("alpha_mode", ["softmax", "frozen"])
+@pytest.mark.parametrize(
+    "group, dtype, D, R, d_qkv",
+    [
+        (SU(2), torch.complex128, 3, 2, 6),
+        (SU(3), torch.complex128, 2, 2, 4),
+        (Z2(), torch.float64, 2, 2, 2),
+    ],
+)
+def test_gelt2_attend_matches_naive_oracle(
+    group, dtype, D, R, d_qkv, alpha_mode, static_kernel, prenorm
+):
+    torch.manual_seed(0)
+    L, B, C, H = 4, 2, 6, 2
+    nc = group.nc
+    U = torch.stack([random_links(L, D, group, dtype=dtype) for _ in range(B)])
+    T = build_transport_average(U, R, group)
+    blk = GEMHSA(
+        group, L, D, R, d_input=C, nhead=H, d_qkv=d_qkv, dtype=dtype,
+        alpha_mode=alpha_mode, static_kernel=static_kernel, prenorm=prenorm,
+    )
+    _randomise_gelt2(blk, seed=1)
+    blk.store_attention = True
+
+    W_fast = torch.randn(B, C, *([L] * D), nc, nc, dtype=dtype, requires_grad=True)
+    W_ref = W_fast.detach().clone().requires_grad_(True)
+
+    fast = blk(W_fast, T)
+    if alpha_mode == "frozen":
+        ref, alpha_ref = _frozen_oracle_forward(blk, W_ref, T)
+        assert torch.allclose(blk._last_alpha, alpha_ref.expand_as(blk._last_alpha))
+    else:
+        ref, _, alpha_ref = _oracle_forward(blk, W_ref, T)
+        assert torch.allclose(blk._last_alpha, alpha_ref, atol=1e-12)
+    assert torch.allclose(fast, ref, atol=1e-12), (fast - ref).abs().max().item()
+
+    fast.abs().pow(2).sum().backward()
+    ref.abs().pow(2).sum().backward()
+    assert torch.allclose(W_fast.grad, W_ref.grad, atol=1e-11)
+
+
+@pytest.mark.parametrize("static_kernel, prenorm", GELT2_FLAGS)
+@pytest.mark.parametrize("alpha_mode", ["softmax", "frozen"])
+@pytest.mark.parametrize("gate", ["relu", "softplus"])
+def test_gelt2_gemhsa_gauge_equivariance_su2(gate, alpha_mode, static_kernel, prenorm):
+    torch.manual_seed(7)
+    L, D, R, C, H, nc = 4, 2, 2, 3, 2, 2
+    gg, dtype = SU(nc), torch.complex128
+
+    U = random_links(L=L, D=D, gaugegroup=gg, dtype=dtype)
+    W = torch.randn(1, C, *([L] * D), nc, nc, dtype=dtype)
+    omega = _unitary_omega(L, D, nc, seed=7)
+
+    T = build_transport_average(U.unsqueeze(0), R=R, gaugegroup=gg)
+    T_g = build_transport_average(
+        link_gauge_transformation(U, omega, gg).unsqueeze(0), R=R, gaugegroup=gg
+    )
+    # .to(dtype) casts κ and the gains to complex: the .real fallbacks are
+    # exercised here as well.
+    block = GEMHSA(
+        gaugegroup=gg, L=L, D=D, R=R, d_input=C, nhead=H, d_qkv=4, gate=gate,
+        dtype=dtype, alpha_mode=alpha_mode, static_kernel=static_kernel,
+        prenorm=prenorm,
+    ).to(dtype)
+    _randomise_gelt2(block, seed=3)
+
+    out = block(W, T)
+    out_g = block(local_gauge_transformation(W, omega, gg), T_g)
+    expected = local_gauge_transformation(out, omega, gg)
+    assert torch.allclose(out_g, expected, atol=1e-10), (
+        (out_g - expected).abs().max().item()
+    )
+
+
+@pytest.mark.parametrize("alpha_mode", ["softmax", "frozen"])
+def test_gelt2_gemhsa_gauge_equivariance_z2(alpha_mode):
+    torch.manual_seed(3)
+    L, D, R, C, H = 4, 2, 1, 2, 2
+    gg, dtype = Z2(), torch.float64
+
+    U = random_links(L=L, D=D, gaugegroup=gg, dtype=dtype)
+    W = torch.randn(1, C, *([L] * D), 1, 1, dtype=dtype)
+    omega = torch.where(
+        torch.rand(*([L] * D), 1, 1) < 0.5,
+        torch.tensor(-1.0, dtype=dtype),
+        torch.tensor(1.0, dtype=dtype),
+    )
+    T = build_transport_average(U.unsqueeze(0), R=R, gaugegroup=gg)
+    T_g = build_transport_average(
+        link_gauge_transformation(U, omega, gg).unsqueeze(0), R=R, gaugegroup=gg
+    )
+    block = GEMHSA(
+        gaugegroup=gg, L=L, D=D, R=R, d_input=C, nhead=H, d_qkv=2, dtype=dtype,
+        alpha_mode=alpha_mode, static_kernel=True, prenorm=True,
+    )
+    _randomise_gelt2(block, seed=4)
+    out = block(W, T)
+    out_g = block(local_gauge_transformation(W, omega, gg), T_g)
+    assert torch.allclose(
+        out_g, local_gauge_transformation(out, omega, gg), atol=1e-12
+    )
+
+
+@pytest.mark.parametrize("alpha_mode", ["softmax", "frozen"])
+def test_unit_kappa_is_the_published_block(alpha_mode):
+    """κ ≡ 1 at initialisation, allocated after every random draw: a
+    static-kernel block built from the same seed has the same weights bit for
+    bit, and the same output up to the order of the sum over offsets (the
+    product materialises a per-channel weight, so the reduction runs over a
+    differently laid-out tensor — 1e-16 in complex128, not 0). So a GELT-2 run
+    starts where GELT starts, and any difference after training is what κ
+    learned."""
+    L, D, R, B, C, H, nc = 4, 3, 2, 2, 4, 2, 2
+    gg, dtype = SU(nc), torch.complex128
+    torch.manual_seed(11)
+    U = torch.stack([random_links(L, D, gg, dtype=dtype) for _ in range(B)])
+    T = build_transport_average(U, R, gg)
+    W = torch.randn(B, C, *([L] * D), nc, nc, dtype=dtype)
+
+    blocks = []
+    for sk in (False, True):
+        torch.manual_seed(5)
+        blocks.append(GEMHSA(gg, L, D, R, d_input=C, nhead=H, d_qkv=6,
+                             dtype=dtype, alpha_mode=alpha_mode, static_kernel=sk))
+    ref, new = blocks
+    assert torch.equal(ref.w_QKV, new.w_QKV) and torch.equal(ref.w_mix, new.w_mix)
+    assert torch.equal(new.kappa, torch.ones_like(new.kappa))
+    assert torch.allclose(ref(W, T), new(W, T), rtol=0, atol=1e-14)
+
+
+def test_static_kernel_reaches_a_signed_difference():
+    """The convexity constraint is gone: with α uniform (frozen, logits 0) one
+    aggregation of a static-kernel head is the covariant central difference
+
+        U₁(x) W(x+1̂) U₁†(x) − U₁†(x−1̂) W(x−1̂) U₁(x−1̂),
+
+    built from the links directly, not from ``build_transport_average``. A
+    convex α can only average, so no softmax head can produce it in one
+    aggregation (that is §5.3's "forbidding signed combinations inside one
+    aggregation"); here it is one κ row."""
+    torch.manual_seed(17)
+    L, D, R, nc = 4, 2, 1, 2
+    gg, dtype = SU(nc), torch.complex128
+    U = random_links(L=L, D=D, gaugegroup=gg, dtype=dtype)
+    W = torch.randn(1, *([L] * D), nc, nc, dtype=dtype)
+    T_full, T_dag_full = None, None
+
+    blk = GEMHSA(gg, L, D, R, d_input=1, nhead=1, d_qkv=2, dtype=dtype,
+                 alpha_mode="frozen", static_kernel=True)
+    plus, minus = blk.offsets.index((1, 0)), blk.offsets.index((-1, 0))
+    with torch.no_grad():
+        blk.alpha_logits.zero_()                       # α = 1/n_off everywhere
+        blk.kappa.zero_()
+        blk.kappa[0, 0, plus] = blk.n_offsets
+        blk.kappa[0, 0, minus] = -blk.n_offsets
+    T_full, T_dag_full = blk.prepend_self_offset(
+        build_transport_average(U.unsqueeze(0), R=R, gaugegroup=gg)
+    )
+    # V carries W in channel 0, Q_v the identity: the bilinear is then 1†·ΣwṼ.
+    V = torch.zeros(1, 1, 2, *([L] * D), nc, nc, dtype=dtype)
+    V[:, 0, 0] = W
+    Q_v = torch.zeros_like(V)
+    Q_v[:, 0, 0] = torch.eye(nc, dtype=dtype)
+    out = blk.attend_frozen(V, Q_v, T_full, T_dag_full)[0, 0, 0]
+
+    U1 = U[0]
+    Wp, Wm, U1m = W[0].roll(-1, dims=0), W[0].roll(1, dims=0), U1.roll(1, dims=0)
+    expected = U1 @ Wp @ gg.dagger(U1) - gg.dagger(U1m) @ Wm @ U1m
+    assert torch.allclose(out, expected, atol=1e-12), (out - expected).abs().max().item()
+
+
+@pytest.mark.parametrize("alpha_mode", ["softmax", "frozen"])
+@pytest.mark.parametrize("group, dtype", [(SU(2), torch.complex128), (Z2(), torch.float64)])
+def test_prenorm_sublayer_is_degree_zero(group, dtype, alpha_mode):
+    """With ε = 0 the sublayer reads only the normalised field, so
+    ``f(λW) − λW == f(W) − W`` for every λ > 0: what one block adds no longer
+    depends on how large the field is. The contrast is the test — without the
+    norm the same sublayer grows faster than linearly in λ (the bilinear value
+    path and the trace gate)."""
+    torch.manual_seed(23)
+    L, D, R, B, C, H = 4, 2, 2, 2, 3, 2
+    nc = group.nc
+    U = torch.stack([random_links(L, D, group, dtype=dtype) for _ in range(B)])
+    T = build_transport_average(U, R, group)
+    W = torch.randn(B, C, *([L] * D), nc, nc, dtype=dtype)
+    d_qkv = 4
+
+    def sublayer(blk, x):
+        return blk(x, T) - x
+
+    blk = GEMHSA(group, L, D, R, d_input=C, nhead=H, d_qkv=d_qkv, dtype=dtype,
+                 alpha_mode=alpha_mode, static_kernel=True, prenorm=True,
+                 norm_eps=0.0)
+    _randomise_gelt2(blk, seed=6)
+    f1 = sublayer(blk, W)
+    for lam in (1e-3, 7.0, 1e4):
+        # f(λW) − λW subtracts two O(λ) numbers to get an O(1e-4) one: the
+        # residual's own rounding, λ·ε·|W|, is the floor, not the sublayer.
+        atol = 1e-12 + 1e-14 * lam * W.abs().max().item()
+        assert torch.allclose(sublayer(blk, lam * W), f1, rtol=1e-9, atol=atol), lam
+
+    torch.manual_seed(23)
+    plain = GEMHSA(group, L, D, R, d_input=C, nhead=H, d_qkv=d_qkv, dtype=dtype,
+                   alpha_mode=alpha_mode)
+    lam = 1e3
+    ratio = sublayer(plain, lam * W).norm() / sublayer(plain, W).norm()
+    assert ratio > lam, ratio.item()
+
+
+@pytest.mark.parametrize("alpha_mode", ["softmax", "frozen"])
+def test_gelt2_readout_gauge_invariant(alpha_mode):
+    """The full stack with both options: the per-site readout is invariant."""
+    torch.manual_seed(13)
+    L, D, R, nc = 4, 2, 2, 2
+    gg, dtype = SU(nc), torch.complex128
+
+    U = random_links(L=L, D=D, gaugegroup=gg, dtype=dtype)
+    X = plaquette_tensor(U.unsqueeze(0), gg)
+    P = build_transport_average(U.unsqueeze(0), R=R, gaugegroup=gg)
+    omega = _unitary_omega(L, D, nc, seed=13)
+    U_g = link_gauge_transformation(U, omega, gg)
+    X_g = plaquette_tensor(U_g.unsqueeze(0), gg)
+    P_g = build_transport_average(U_g.unsqueeze(0), R=R, gaugegroup=gg)
+
+    model = GELT(
+        gaugegroup=gg, L=L, D=D, R=R, nhead=2, gemhsa_layers=3, d_qkv=4,
+        dtype=dtype, d_model=8, reduction="none", mlp_zero_init=False,
+        alpha_mode=alpha_mode, static_kernel=True, prenorm=True,
+    )
+    _randomise_gelt2(model, seed=8)
+    y, y_g = model(X, P), model(X_g, P_g)
+    assert torch.allclose(y, y_g, atol=1e-9), (y - y_g).abs().max().item()
+
+
+def test_prenorm_stack_increments_do_not_grow_with_the_field():
+    """What 'bounded by construction' means for the stack: each block adds a
+    term that does not depend on the field's size, so the total increment
+    ``attn(W₀) − W₀`` over four layers moves by O(1) when W₀ grows by 10⁴ —
+    the residual carries W₀ itself linearly, the blocks add at most L·bound.
+    Without the norm the same increment explodes with the field, which is the
+    polynomial-degree growth of the bilinear value path."""
+    torch.manual_seed(29)
+    L, D, R, nc = 4, 2, 2, 2
+    gg, dtype = SU(nc), torch.complex128
+    U = random_links(L=L, D=D, gaugegroup=gg, dtype=dtype)
+    X = plaquette_tensor(U.unsqueeze(0), gg)
+    P = build_transport_average(U.unsqueeze(0), R=R, gaugegroup=gg)
+
+    def increments(prenorm):
+        torch.manual_seed(31)
+        m = GELT(gaugegroup=gg, L=L, D=D, R=R, nhead=2, gemhsa_layers=4, d_qkv=4,
+                 dtype=dtype, d_model=6, reduction="none", prenorm=prenorm)
+        T_dag = gg.dagger(P)
+        out = []
+        for lam in (1.0, 1e4):
+            W0 = m.lift(lam * X.to(dtype))
+            out.append((m.attn(W0, P, T_dag) - W0).norm().item())
+        return out
+
+    small, large = increments(prenorm=True)
+    assert large < 10 * small + 1e-9, (small, large)
+    small, large = increments(prenorm=False)
+    assert large > 1e4 * small, (small, large)
+
+
+def test_gelt2_parameters_counted_and_all_trained():
+    """κ costs H·d_qkv·n_off reals per layer and the gain C; nothing is left
+    without a gradient (a parameter that never trains would inflate a
+    matched-parameter count)."""
+    torch.manual_seed(2)
+    L, D, R, B, C, H, nc, d = 4, 3, 2, 1, 4, 2, 2, 6
+    gg, dtype = SU(nc), torch.complex64
+    U = torch.stack([random_links(L, D, gg, dtype=dtype) for _ in range(B)])
+    T = build_transport_average(U, R, gg)
+    W = torch.randn(B, C, *([L] * D), nc, nc, dtype=dtype)
+
+    for mode in ("softmax", "frozen"):
+        ref = GEMHSA(gg, L, D, R, d_input=C, nhead=H, d_qkv=d, dtype=dtype,
+                     alpha_mode=mode)
+        blk = GEMHSA(gg, L, D, R, d_input=C, nhead=H, d_qkv=d, dtype=dtype,
+                     alpha_mode=mode, static_kernel=True, prenorm=True)
+        assert _dofs(blk) - _dofs(ref) == H * d * blk.n_offsets + C
+        assert not blk.kappa.is_complex() and not blk.norm_gain.is_complex()
+        blk(W, T).abs().pow(2).sum().backward()
+        dead = [n for n, p in blk.named_parameters() if p.grad is None]
+        assert dead == [], f"{mode}: parameters with no gradient: {dead}"
+        assert blk.kappa.grad.abs().max() > 0 and blk.norm_gain.grad.abs().max() > 0

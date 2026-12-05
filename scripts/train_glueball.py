@@ -51,6 +51,10 @@ test-split series (``gelt_obars``) and the validation-fitted GEVP vectors, and
 script reads it unchanged. K = 1 is the Rayleigh loss, bit for bit.
 ``GLUEBALL_WARM_FROM=<ckpt>`` starts from another run's weights (every tensor
 whose shape matches; the head's first rows), tagged ``_warm``.
+``GLUEBALL_STATIC_KERNEL=1`` / ``GLUEBALL_PRENORM=1`` (``--static-kernel``,
+``--prenorm``) switch on the two GELT-2 options of ``gelt.blocks.GEMHSA`` — a
+static signed kernel under the softmax, a covariant pre-norm — tagged ``_sk`` /
+``_pn`` in the geometry slot (notes/thesis_record.md §5.7, P14).
 
 Run:
     python scripts/train_glueball.py
@@ -229,6 +233,16 @@ if ALPHA_MODE != "softmax" and ARCH != "gelt":
     raise SystemExit("GLUEBALL_ALPHA_MODE applies to GLUEBALL_ARCH=gelt only")
 if D_QKV % 2 or (ALPHA_MODE == "softmax" and D_QKV < 6):
     raise SystemExit(f"d_qkv must be even and ≥ 6 with RoPE (got {D_QKV})")
+# GELT-2 (notes/thesis_record.md §5.7, P14; gelt/blocks.py GEMHSA docstring):
+# a static signed kernel κ[h, c, offset] under the softmax, and a covariant
+# pre-norm on every block's input. Both off by default, so every existing run
+# name and checkpoint is unchanged. At the production geometry κ costs 300 reals
+# per layer and the gains 16: 15 693 → 16 957 real DOFs with both (the authors'
+# L-CNN arm is 17 457).
+STATIC_KERNEL = _env_flag("GLUEBALL_STATIC_KERNEL", False)
+PRENORM = _env_flag("GLUEBALL_PRENORM", False)
+if (STATIC_KERNEL or PRENORM) and ARCH != "gelt":
+    raise SystemExit("GLUEBALL_STATIC_KERNEL / GLUEBALL_PRENORM apply to GLUEBALL_ARCH=gelt only")
 # Residual-stream width. It must be >= in_channels = 3·len(INPUT_SMEAR_LEVELS),
 # so a ladder longer than 5 levels needs it raised (--d-model=24) — which widens
 # the net and stops the comparison against Run 5 being matched-parameter. A
@@ -434,6 +448,8 @@ ARCH_TAG = (
     ("" if D_MODEL == 16 else f"_d{D_MODEL}")
     + ("" if ALPHA_MODE == "softmax" else f"_{ALPHA_MODE}")
     + ("" if D_QKV == 6 else f"_q{D_QKV}")
+    + ("_sk" if STATIC_KERNEL else "")
+    + ("_pn" if PRENORM else "")
     if ARCH == "gelt"
     else (
         ""
@@ -619,6 +635,8 @@ def _build_model():
         mlp_zero_init=False,
         d_model=D_MODEL,
         alpha_mode=ALPHA_MODE,
+        static_kernel=STATIC_KERNEL,
+        prenorm=PRENORM,
         grad_checkpoint=GRAD_CHECKPOINT,
         # 3 spatial-plaquette channels per smearing level (see INPUT_SMEAR_LEVELS).
         in_channels=3 * len(INPUT_SMEAR_LEVELS),
@@ -930,7 +948,10 @@ def main():
     else:
         print(
             f"GELT(D=3, R={R}, layers={GEMHSA_LAYERS}, d_qkv={D_QKV}, d_model={D_MODEL}, "
-            f"alpha={ALPHA_MODE}) | "
+            f"alpha={ALPHA_MODE}"
+            + (", static_kernel" if STATIC_KERNEL else "")
+            + (", prenorm" if PRENORM else "")
+            + ") | "
             f"input smear levels {list(INPUT_SMEAR_LEVELS)} | params {n_params:,} "
             f"({n_real:,} real)"
         )
@@ -1234,6 +1255,8 @@ def main():
             "d_model": D_MODEL,
             "d_qkv": D_QKV,
             "alpha_mode": ALPHA_MODE,
+            "static_kernel": STATIC_KERNEL,
+            "prenorm": PRENORM,
             "random_init": RANDOM_INIT,
             # The architecture that produced gelt_obar. The key name stays
             # `gelt_obar` whatever ARCH is: every offline consumer

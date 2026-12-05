@@ -116,9 +116,17 @@ def lattice_average(d):
 
 
 def select(runs, target, arch="lcnn", size=None):
-    """Best-validation-loss run for one (loop, arch), and every run at that size."""
+    """Best-validation-loss run for one (loop, arch), and every run at that size.
+
+    The GELT-2 sizes (``v2*``, ``wilson_regression_common.GELT_ARCHS``) are a
+    different architecture, not a bigger GELT: they never win the default
+    "best size" pick, so the published figure does not change when their dumps
+    appear. ``--size=v2`` (or ``v2_sk``, ``v2_pn``) plots them explicitly.
+    """
     cell = [r for r in runs if r["target"] == target and r["arch"] == arch
             and (size is None or r["size"] == size)]
+    if size is None:
+        cell = [r for r in cell if not str(r["size"]).startswith("v2")]
     if not cell:
         return None, []
     if size is None:
