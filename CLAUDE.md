@@ -102,9 +102,12 @@ before quoting any number.
 - **Vacuum wavefunctional (§11 P12, ens0).** On the exact vacuum score the
   classical ansatz leaves ε = 0.020 (a rescaled 3D Wilson action alone 0.149;
   smeared loop shapes are the lever). GELT, frozen-α and our L-CNN residual over
-  it all reach ε ≈ 0.007, one seed each. Not yet validated against exact
-  relative weights, and no stronger classical arm has been tried. M1 pays
-  +0.0009 at one seed, with the L-CNN level or ahead.
+  it all reach ε ≈ 0.007, one seed each. On exact relative weights (8 ladders)
+  they improve on the classical ansatz on 6–7 of 8, but **no model is validated**
+  (one `noise` ladder defeats all of them; on one `plane` ladder the classical
+  ansatz is exact and the nets are not). M1 pays +0.0009 on the score at one
+  seed and is reversed on the relative weights; the L-CNN is level or ahead on
+  both. No stronger classical arm has been tried.
 
 ## Layout
 
@@ -655,7 +658,9 @@ subdirectories. `README.md` has the one-line table; the details that matter:
   The `rw2` phase runs V5 on four test configurations (`noise`, and `plane` at
   spread 0.5); the readout then reads V5 per family over every passing ladder,
   prints a Monte Carlo calibration of each χ²/dof
-  (`vacuum_common.cumulative_chi2_p`), and pairs the nets against each other.
+  (`vacuum_common.cumulative_chi2_p`), and pairs the nets against each other. **rw2 ran
+  (2026-11-22)**: all eight ladders pass G-RW, nothing is validated, no net
+  "beats" — record §11 P12.
 - **`cubic_projection.py` / `cubic_batch.sh`** — S4: each trained net's Ō on
   its test split transformed by all 48 elements of O_h, the whole input
   pipeline rebuilt from the transformed links. Gated on the identity

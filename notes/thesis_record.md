@@ -62,7 +62,7 @@ and are kept as they were.
 | L18 | GELT ties our matched L-CNN on the glueball: ΔA₀ = +0.012 ± 0.009 | ESTABLISHED for **our reimplementation** | §5.2 |
 | L19 | GELT beats the authors' L-CNN on the glueball: ahead in 4 of 4 pairings, median +0.101 on ens0, GELT's worst run above their best | ESTABLISHED as an accuracy gap at n = 3 on one ensemble; **its cause (representation vs optimisation) is OPEN** | §5.2 |
 | L20 | "Attention buys robustness" | **QUALIFIED** to a failure-rate asymmetry on SU(2) tasks that reverses on Z₂ in distribution and is absent in 1+1D | §5.4 |
-| L21 | Input-dependent offset weighting (M1) pays | ESTABLISHED on a constructed target (6/6, p = 0.031); on physics tasks 0 of 3, plus the vacuum score (§11 P12) at **one seed**: +0.0009 ± 0.0001 (σ without training noise, 7% of the gain, reversed on the off-distribution `smear` ladder, M1-free L-CNN level or ahead) | §5.3, §11 P12 |
+| L21 | Input-dependent offset weighting (M1) pays | ESTABLISHED on a constructed target (6/6, p = 0.031); on physics tasks 0 of 3, plus the vacuum score (§11 P12) at **one seed**: +0.0009 ± 0.0001 (σ without training noise, 7% of the gain, reversed on the off-distribution `smear` ladder, M1-free L-CNN level or ahead, and frozen-α *ahead* on the exact relative weights — median χ² ratio 0.48 vs 0.76) | §5.3, §11 P12 |
 | L22 | The softmax is worth ≈ 0.48 of R² at matched parameters | ESTABLISHED, as *trainability*; its split into sign / normalisation / bound RETRACTED | §5.3 |
 | L23 | Shortest-path averaging of the transport buys accuracy | **OPEN, and never observed** on any task; untested on the glueball | §5.5 |
 | L24 | Boundedness (M2) is why L-CNNs fail | OPEN — the counts fit it, nothing separates it from the transport | §5.4 |
@@ -71,7 +71,7 @@ and are kept as they were.
 | L27 | Our L-CNN is a strict low-rank restriction of the authors' L-CB; the vendored L-CB is one slot wider than the Letter's | ESTABLISHED (constructive, 1.9e−15; Table V reproduced exactly) | §6 |
 | L28 | GELT's step costs 3.9× our L-CNN's; the transport is 62.8% of it | ESTABLISHED against ours; unmeasured against theirs | §8 |
 | L29 | 4D APE at α = 0.5, n steps ≡ Wilson flow at t = n·α/6 | ESTABLISHED (standing fact) | §7 |
-| L30 | Networks residual over the 28-operator classical vacuum ansatz remove ~60% of its error on the exact vacuum score (ε(full) 0.020 → 0.007; GELT, frozen-α and L-CNN alike) | ESTABLISHED at one seed, one ensemble (V3 R-V1, ≥ 70σ test-sample); **not validated** against exact relative weights (V5: one config, `plane` unread, only the L-CNN under half of `full`'s χ²); stronger classical arm untried | §11 P12 |
+| L30 | Networks residual over the 28-operator classical vacuum ansatz remove ~60% of its error on the exact vacuum score (ε(full) 0.020 → 0.007; GELT, frozen-α and L-CNN alike) and reduce its error on exact relative weights on 6–7 of 8 ladders (median χ² ratio 0.29–0.76) | ESTABLISHED as an improvement at one seed, one ensemble; **not validated** by V5's rule on either family (`noise` config 1800 defeats every model; on `plane` config 1600 `full` is exact and the nets are not); stronger classical arm untried | §11 P12 |
 | — | Z₂ APE smearing at α = 0.5 is not gauge covariant and freezes after one step | ESTABLISHED **defect, unfixed** | §9 |
 
 ---
@@ -1375,6 +1375,47 @@ so the "< 2" cut is near a 10% test. A χ² over the rung *increments* was tried
 first and dropped: one rung whose 8-block jackknife σ comes out near zero
 dominates it. Also new, reported and not read: V3 now prints ε(net) − ε(net′)
 paired on the same replicas (one seed each).
+*rw2 result (2026-11-22, ens0; verbatim in
+`notes/raw/vacuum_ens0_rw2_readout_2026-11-22.txt`).* All eight new ladders pass
+G-RW, including `plane` at spread 0.5 on the configuration where it failed at 1.0.
+**Readings as fixed: validated on `noise` — none; on `plane` — none; "beats the
+classical ansatz" — no, for all three nets.** So the "publishable" condition
+stays unmet. Each verdict fails on a single ladder:
+- **No model is validated anywhere.** On `noise` config 1800 all four models
+  sit at χ²/dof 12.7–14.7 (p < 5·10⁻⁵ if exact), and the nets barely move
+  `full` there. That is either structure all four lack, or a systematic in that
+  ladder's truth. One ladder cannot tell which: a spread-0.5 rerun of it
+  (≈ 10 min) would.
+- **"Beats" fails on `plane` config 1600**, where `full` is already exact
+  (χ²/dof 0.67, p 0.49) and the nets add error (2.04 / 3.88 / 2.95, p 0.12 /
+  0.02 / 0.05).
+Post hoc, over the eight `noise` + `plane` ladders (not a reading):
+- `full` is consistent with exact (p > 0.01) on 1 of 8. GELT is on 4, frozen-α
+  and the L-CNN on 5 each.
+- The median χ²/dof is 8.3 for `full`, 5.4 for GELT, 3.9 for frozen-α and 3.0
+  for the L-CNN. The median ratio to `full` is 0.76, 0.48 and 0.29.
+- The nets beat `full` on 7, 7 and 6 of 8 ladders. On three ladders the gain is
+  large (ratios 0.05–0.23: `noise` 1700, `plane` 1700 and 1900).
+- `shapes_sm` alone is far behind `full` on every ladder (median 26).
+- All models reproduce ΔΦ ≈ 250–420 to a few units: `full` to ≲ 3%, the nets
+  to ≲ 1%. The truth is known to 0.2–0.4%, which is why the test is this strict.
+V3 and V5 agree that the nets improve on `full`. They disagree on the order
+of the nets:
+- V3 paired: ε(GELT) − ε(L-CNN) = +0.0003 ± 0.0001 (+2.7σ), ε(frozen) −
+  ε(L-CNN) = +0.0012 ± 0.0001.
+- V5 puts the L-CNN first and **frozen-α ahead of softmax** (median ratio 0.48
+  against 0.76). That is the opposite of V4's +0.0009 for softmax, on ground
+  truth, at one seed.
+So V4's "M1 pays" holds on the score metric and is not supported on the
+ground-truth one. Both remain single-seed.
+**Status of L30:** the improvement over the classical ansatz is seen on both
+metrics. It is not *validated* by the pre-registered rule on any family. P12's
+open items, in order:
+- (a) the `noise` 1800 ladder at spread 0.5, truth systematic or shared
+  deficit;
+- (b) init seeds for all three nets, so that both the V4 ordering and the
+  V3/V5 net ordering carry training noise;
+- (c) a stronger classical arm, a deeper APE ladder in `shapes_sm`.
 
 **P13 — the learned K-state spectrum (Ky Fan loss). V100, one training
 (~10 h) + its untrained twin (minutes), then offline.** Written 2026-11-19 by
