@@ -736,6 +736,45 @@ def kyfan_loss(Obar, deltas=LOSS_DELTAS):
     return loss, c0.mean(), Rq
 
 
+def per_output_c0(Obar):
+    """Connected C(0) of every output of a ``(b, Lt, K)`` series, ``(K,)``.
+
+    The VEV is each output's batch mean and every time origin counts, as in
+    :func:`kyfan_loss` — the quantity whose scale :func:`calibrate_head_rows`
+    sets.
+    """
+    o = Obar.double()
+    d = o - o.mean(dim=(0, 1))
+    return (d * d).mean(dim=(0, 1))
+
+
+def calibrate_head_rows(head, Obar0, target):
+    """Scale each row of the readout so every output's C(0) lands on ``target``.
+
+    The K-output form of ``GLUEBALL_CALIBRATE_C0`` (P14 stage 2 needs it for
+    the authors' L-CNN at K = 8, whose stack starts at C(0) ~ 1e10). Ō is linear
+    in the head's rows — Ō_k = Σ_sites (w_k·h + b_k) — so multiplying row k and
+    bias k by λ_k multiplies Ō_k by λ_k and C_kk(0) by λ_k², and the Ky Fan
+    trace is invariant under any such diagonal rescaling (it is a GL(K)
+    invariant of the span). Refuses the two degenerate starts the K = 1 path
+    refuses, per output. Returns ``(λ, C(0) before)``, both ``(K,)``.
+    """
+    c0 = per_output_c0(Obar0)
+    mean0 = Obar0.double().mean(dim=(0, 1))
+    if not torch.isfinite(c0).all() or (c0 <= 0).any():
+        raise SystemExit(f"C_kk(0) at initialisation is {c0.tolist()} — not a scale that "
+                         f"can be calibrated; run scripts/glueball_init_gate.py.")
+    rel0 = torch.where(mean0 != 0, c0 / mean0.pow(2), torch.full_like(c0, float("inf")))
+    if (rel0 < 1e-10).any():
+        raise SystemExit(f"C_kk(0)/⟨Ō_k⟩² = {rel0.tolist()} at initialisation: an output is "
+                         f"constant to round-off, and rescaling it would amplify the "
+                         f"round-off (see the K = 1 branch in main).")
+    lam = (target / c0).sqrt()
+    head.weight.mul_(lam.to(head.weight.dtype)[:, None])
+    head.bias.mul_(lam.to(head.bias.dtype))
+    return lam, c0
+
+
 def variational_loss(Obar):
     """:func:`rayleigh_loss` for one output ``(b, Lt)``, :func:`kyfan_loss` for K."""
     return rayleigh_loss(Obar) if Obar.dim() == 2 else kyfan_loss(Obar)
@@ -980,10 +1019,19 @@ def main():
         print(f"warm start from {WARM_FROM}: {took} of {len(own)} tensors copied"
               + ("" if head_rows is None else f", head rows 0..{head_rows - 1}"))
 
-    if CALIBRATE_C0 and N_STATES > 1:
-        raise SystemExit("GLUEBALL_CALIBRATE_C0 calibrates one output; it is not "
-                         "defined for a K-state readout (GLUEBALL_N_STATES > 1)")
-    if CALIBRATE_C0 and not RANDOM_INIT:
+    if CALIBRATE_C0 and not RANDOM_INIT and N_STATES > 1:
+        # K-state readout: one factor per output, calibrate_head_rows. The K = 1
+        # branch below is unchanged.
+        with torch.no_grad():
+            probe = train_configs[: min(8, train_configs.shape[0])]
+            head = model.head_fc2 if IS_LCNN else model.mlp.fc2
+            lam_k, c0_k = calibrate_head_rows(head, held_out_obar(model, probe, device),
+                                              CALIBRATE_TARGET)
+            c0_after_k = per_output_c0(held_out_obar(model, probe, device))
+        print(f"calibrated {N_STATES} readout rows ×[{lam_k.min():.3g}, {lam_k.max():.3g}]: "
+              f"C_kk(0) [{c0_k.min():.3e}, {c0_k.max():.3e}] → "
+              f"[{c0_after_k.min():.3e}, {c0_after_k.max():.3e}] (target {CALIBRATE_TARGET:g})")
+    if CALIBRATE_C0 and not RANDOM_INIT and N_STATES == 1:
         # One forward on a few training configs, then scale the readout so
         # C(0) lands on CALIBRATE_TARGET. C(0) is quadratic in the output, so
         # the factor is a square root. The head is the last linear map in

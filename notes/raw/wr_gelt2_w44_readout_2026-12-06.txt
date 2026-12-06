@@ -1,0 +1,11 @@
+P14 stage 1 — GELT-2 on the 1+1D SU(2) W(4x4) regression (V100, 2026-12-06).
+WR_ARCH=gelt WR_TARGETS=W44 WR_SIZES=v2,v2_sk,v2_pn WR_SEEDS=3 WR_PARTS=train
+at commit 0779c58; everything else as thesis_record §2.4 (lr 1e-3, 100 epochs).
+Verbatim output of the readout snippet (Δlog10 of mse_avg against the L-CNN's
+three seeds; ± = sqrt(var_GELT/n + var_LCNN/n) over the log10 values).
+
+L-CNN (Table V large): n=3  log10 mse_avg -8.03..-7.51
+matched  n=3  Δlog10 = +1.208 ± 0.221  (16.1×)  log10 range -6.81..-6.33
+v2_sk    n=3  Δlog10 = +2.067 ± 0.717  (116.6×)  log10 range -6.67..-4.39
+v2_pn    n=3  Δlog10 = +1.028 ± 0.208  (10.7×)  log10 range -6.98..-6.55
+v2       n=3  Δlog10 = +2.043 ± 0.586  (110.5×)  log10 range -6.42..-4.67

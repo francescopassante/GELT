@@ -195,6 +195,8 @@ GELT_ARCHS = {
     #   v2_pn  pre-norm only, d_model 32 -> 39 697 (-0.5%)
     # The two singletons attribute whatever v2 does. The figure never picks a
     # v2 size as GELT's "best" unless asked (--size=v2).
+    # Run 2026-12-06 (record §11 P14 stage 1): κ widens the gap (+2.07 dex vs
+    # +1.21), the norm alone is free (+1.03).
     ("W44", "v2"):      dict(R=3, layers=4, d_model=31, nhead=2, d_qkv=8,
                              mlp_hidden=32, static_kernel=True, prenorm=True),
     ("W44", "v2_sk"):   dict(R=3, layers=4, d_model=31, nhead=2, d_qkv=8,

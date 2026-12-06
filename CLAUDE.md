@@ -101,7 +101,8 @@ before quoting any number.
   never been ablated on the glueball** (§11 P3 of the record). On the 0⁺⁺ the
   two architectures learn **the same operator** (|corr| 0.985, same own loss,
   both behind `shapes_sm`; record §5.7): there the architecture is not the
-  variable, and GELT-2 is aimed at the K-state spectrum instead (P14).
+  variable, and GELT-2 is aimed at the K-state spectrum instead (P14), with
+  the pre-norm only: its static kernel κ made W⁴ˣ⁴ worse, not better.
 - **Vacuum wavefunctional (§11 P12, ens0).** On the exact vacuum score the
   classical ansatz leaves ε = 0.020 (a rescaled 3D Wilson action alone 0.149;
   smeared loop shapes are the lever). GELT, frozen-α and our L-CNN residual over
@@ -216,6 +217,9 @@ implementation (MIT, Favoni et al. 2012.12901), layer sources only, tracked so
   over the ball), `prenorm` is a covariant pre-LN RMS norm (Tr W†W is gauge
   invariant; at ε = 0 each sublayer is degree 0 in its input). Wired as
   `WR_SIZE=v2|v2_sk|v2_pn` and `GLUEBALL_STATIC_KERNEL` / `GLUEBALL_PRENORM`.
+  **Measured on W⁴ˣ⁴ (P14 stage 1): κ hurts** (+2.07 dex behind the L-CNN vs
+  +1.21, seeds over 2.3 decades), the norm is free (+1.03); stage 2 uses the
+  norm only.
 - **`glueball.py`** — classical 0⁺⁺ spectroscopy. Time is lattice axis 0.
   - `ape_smear(U, group, alpha=0.5, n_steps=1, directions=None)` — spatial-only
     APE smearing (time links untouched, so the transfer-matrix interpretation
@@ -687,6 +691,23 @@ subdirectories. `README.md` has the one-line table; the details that matter:
   configurations (up to 4e12 σ; the K = 1 nets never), so orbits whose max
   |z| over (g, t, output) exceeds it are listed and left out of the labelling
   — an O_h-invariant cut — and flagged in the `_a1` dump's meta.
+- **`hs_tails.py` / `hs_tails_readout.py`** — P14 route A (record §11 P14):
+  every completed 4-level 0⁺⁺ net (GELT, our L-CNN, the authors') on **one**
+  fresh 20k-configuration chain, each net from its own copy of
+  `train_glueball` imported under its env (a stray `GLUEBALL_*` export cannot
+  change a label), nets with equal inputs sharing smearing and transport, the
+  first batch anchored against each net's `network_obar`. The readout counts
+  robust-z outliers, the top-1 share of C(0) and the Ê(1) shift on cutting
+  them, with the readings in its docstring. `HST_DRY_RUN=1` resolves every
+  checkpoint (also under `dumps/**`), `HST_SMOKE=1` is the CPU plumbing check.
+- **`kstate_shootout.sh` / `kstate_compare.py`** — P14 stage 2: the K = 8 Ky Fan
+  spectrum, GELT with `--prenorm` against both L-CNNs, 3 seeds, each untrained
+  twin first; stems asked of the trainer, the L-CNN arms' lr/init read from
+  their K = 1 dumps. The readout pairs runs by seed on ΣÊ(1) (a span
+  invariant) and cross-fitted Ê₀(1), with the failure criteria (top-1 share,
+  robust z, twin trace). `train_glueball.calibrate_head_rows` makes
+  `GLUEBALL_CALIBRATE_C0` work for K outputs. `scripts/attention_usage.py` is
+  the offline per-head table behind record L19‴.
 - **`profile_glueball_step.py`** — where one optimizer step goes, per stage,
   forward **and backward** separately. It goes through
   `train_glueball.config_inputs`, i.e. the pipeline the training loop actually
@@ -789,6 +810,11 @@ subdirectories. `README.md` has the one-line table; the details that matter:
   swings), the quadratic statistics reproduce the loss, and the closed-form
   shape loss is the minimum over rescales and blind to the student's scale and
   offset.
+- **`test_p14_tools.py`** — P14's instruments: the K-output calibration lands
+  every output on target and leaves the Ky Fan trace invariant (and refuses a
+  round-off-constant output); the robust z finds injected spikes a std-based z
+  hides; the Fisher and Poisson numbers; both readouts end to end on synthetic
+  chains (independent AR(1) modes for the K-state one).
 - **`test_cubic.py`** — O_h on links: the composition law bit for bit
   against the matrices, the anisotropic action and the classical Ō(t) (APE
   ladder included) invariant under all 48, the character table orthonormal,

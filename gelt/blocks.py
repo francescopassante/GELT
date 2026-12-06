@@ -239,6 +239,11 @@ class GEMHSA(nn.Module):
       trainability, so the softmax is kept and the convexity constraint is
       lifted next to it instead. Cost: ``H·d_qkv·n_offsets`` reals per layer
       (300 on the glueball net, +8%).
+      **Measured (P14 stage 1, 2026-12-06, W⁴ˣ⁴, 3 seeds): it hurts.**
+      Δlog₁₀(GELT − L-CNN) = +2.07 ± 0.72 with κ against +1.21 ± 0.22 without,
+      the seeds spread over 2.3 decades against 0.5; with ``prenorm`` as well,
+      +2.04 ± 0.59. Not used in stage 2. Kept as an option so the result
+      stays reproducible.
     * ``prenorm=True`` — a covariant RMS norm on the block's input, before the
       augmentation: ``W_c(x) → g_c · W_c(x) / r(x)``, with
       ``r(x)² = mean_c Tr[W_c†W_c](x)/nc + ε`` and ``g_c`` a learned real gain
@@ -252,7 +257,8 @@ class GEMHSA(nn.Module):
       layer. This is the property the K = 4 Ky Fan net lacked when it exploded
       on ≈ 0.17% of configurations (§11 P13), and the one the L-CNN's failure
       counts (§5.4) point at; with it "does not diverge" is a property of the
-      architecture rather than a count.
+      architecture rather than a count. Measured on W⁴ˣ⁴ (P14 stage 1): free —
+      +1.03 ± 0.21 dex behind the L-CNN against +1.21 ± 0.22 without it.
     """
 
     def __init__(
