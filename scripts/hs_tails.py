@@ -27,7 +27,8 @@ Env (no argv flags):
   HST_NSKIP, HST_CHUNK (60), HST_BATCH (the trainer's), HST_DEVICE
   HST_NETS     comma list of labels from NETS below (default: all)
   HST_OUT      output stem (default results/glueball/hs_tails)
-  HST_DRY_RUN  resolve every net and checkpoint, print, exit
+  HST_DRY_RUN  resolve every net and checkpoint, build and load each on the
+               CPU (old GELT checkpoints may lack only `_nbr_idx_inv`), exit
   HST_SMOKE    plumbing only: untrained nets, HST_N=2, n_therm 1, n_skip 1, any
                device, output tagged _smoke (never a result)
 
@@ -135,6 +136,26 @@ def find_checkpoint(path):
     return hits[0] if hits else None
 
 
+def load_weights(net, path, device):
+    """Load a checkpoint strictly, except for the one key old GELT checkpoints lack.
+
+    Checkpoints older than ``_OffsetGather`` carry no ``_nbr_idx_inv``: a
+    geometric index buffer (x − Δx mod L) the model builds for itself. That key
+    alone may be missing — the rule ``cubic_projection.py`` and
+    ``su2_attention_correlator.py`` already apply. Returns a list of problems
+    (empty when the load is clean) instead of raising, so every net is checked
+    before anything is reported.
+    """
+    sd = torch.load(path, map_location=device, weights_only=True)
+    try:
+        missing, unexpected = net.load_state_dict(sd, strict=False)
+    except RuntimeError as err:  # shape mismatches raise even when not strict
+        return [str(err).splitlines()[0] + " " + " ".join(str(err).split()[-6:])]
+    missing = [k for k in missing if not k.endswith("._nbr_idx_inv")]
+    return ([f"missing {missing}"] if missing else []) + (
+        [f"unexpected {unexpected}"] if unexpected else [])
+
+
 def input_key(mod):
     """Nets with equal keys see identical (W, T) — one config_inputs call."""
     t = (mod.R,) if mod.ARCH == "gelt" else (mod.LCNN_K,)
@@ -154,28 +175,37 @@ def main():
         print(f"  {label:22s} {m.ARCH:8s} levels {list(m.INPUT_SMEAR_LEVELS)}  K={m.N_STATES}"
               f"  {ckpts[label] or '** MISSING: ' + (NETS[label][1] or m.CHECKPOINT)}")
     missing = [lb for lb in WANT if ckpts[lb] is None]
-    if DRY:
-        print("dry run: nothing evaluated" + (f"; {len(missing)} missing" if missing else ""))
-        return
     if missing and not SMOKE:
         raise SystemExit(f"missing checkpoints for {missing}: copy them into results/glueball/ "
                          f"or drop the labels with HST_NETS")
 
-    device = torch.device(
+    # The dry run builds and loads every net on the CPU (seconds): a checkpoint
+    # that does not fit its architecture shows here, all of them at once, not
+    # after the first one has cost a launch.
+    device = torch.device("cpu") if DRY else torch.device(
         os.environ.get("HST_DEVICE", "")
         or ("cuda" if torch.cuda.is_available()
             else "mps" if torch.backends.mps.is_available() else "cpu"))
-    if device.type != "cuda" and not SMOKE:
+    if device.type != "cuda" and not (SMOKE or DRY):
         raise SystemExit("hs_tails refuses to run without CUDA (hours of forward passes)")
 
-    models = {}
+    models, problems = {}, {}
     for label in WANT:
         m = mods[label]
         torch.manual_seed(m.INIT_SEED)
         net = m._build_model().to(device)
         if not SMOKE:
-            net.load_state_dict(torch.load(ckpts[label], map_location=device, weights_only=True))
+            bad = load_weights(net, ckpts[label], device)
+            if bad:
+                problems[label] = bad
         models[label] = net.eval()
+    for label, bad in problems.items():
+        print(f"  ** {label}: {ckpts[label]} does not fit its architecture: {'; '.join(bad)}")
+    if problems:
+        raise SystemExit(f"{len(problems)} checkpoint(s) do not load; fix or drop them with HST_NETS")
+    if DRY:
+        print(f"dry run: all {len(WANT)} checkpoints load; nothing evaluated")
+        return
     groups = {}
     for label in WANT:
         groups.setdefault(input_key(mods[label]), []).append(label)
