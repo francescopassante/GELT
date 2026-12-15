@@ -1,0 +1,58 @@
+P14 route A — every completed 4-level 0⁺⁺ net on one fresh chain (V100, run
+finished by 2026-12-15). `python -u scripts/hs_tails.py` at commit 5b97805
+(N = 20000, seed 1003, n_skip 5), then `python scripts/hs_tails_readout.py`.
+Verbatim: the readout, then the anchor / completion lines of logs/hs_tails.log.
+
+P14 route A — 13 nets on one fresh chain: N = 20000, seed 1003, n_skip 5, block 100
+outlier: max_t robust z > 10;  fail: top-1 share > 10% or |Ê(1) uncut − cut| > 3σ
+net                       out       rate     z_max   top-1         Ê(1) uncut          Ê(1) cut    Δ vs classical  η(2) uncut/cut  verdict
+gelt_ens0                   0     <1e-04      5.53   0.03%  0.3754 ± 0.0016  0.3754 ± 0.0016  -0.0529 ± 0.0008  0.931/0.931  ok
+gelt_ens0_init1             0     <1e-04      5.47   0.03%  0.3779 ± 0.0016  0.3779 ± 0.0016  -0.0503 ± 0.0008  0.931/0.931  ok
+gelt_ens0_init2             0     <1e-04      5.39   0.03%  0.3756 ± 0.0016  0.3756 ± 0.0016  -0.0527 ± 0.0008  0.933/0.933  ok
+gelt_ens1                   0     <1e-04      5.45   0.03%  0.3721 ± 0.0016  0.3721 ± 0.0016  -0.0561 ± 0.0008  0.937/0.937  ok
+gelt_ens2                   0     <1e-04      5.21   0.03%  0.3724 ± 0.0016  0.3724 ± 0.0016  -0.0559 ± 0.0008  0.937/0.937  ok
+lcnn_ens0                  11    5.5e-04  2.38e+07  99.46%  nan ± nan  0.3812 ± 0.0016  +nan ± nan  -0.000/0.932  FAIL
+                         worst configurations (chain index): [18222, 3093, 11368, 189, 5351]
+lcnn_ens0_p2               11    5.5e-04  1.56e+26 100.00%  nan ± nan  0.3788 ± 0.0016  +nan ± nan  -0.000/0.934  FAIL
+                         worst configurations (chain index): [16001, 16593, 19889, 6752, 11368]
+lcnn_ens1                   0     <1e-04       5.5   0.03%  0.3769 ± 0.0016  0.3769 ± 0.0016  -0.0514 ± 0.0008  0.934/0.934  ok
+lcnn_ref_ens0               0     <1e-04      6.36   0.03%  0.4592 ± 0.0019  0.4592 ± 0.0019  +0.0310 ± 0.0009  0.861/0.861  ok
+lcnn_ref_ens0_init1         0     <1e-04      7.09   0.03%  0.7200 ± 0.0029  0.7200 ± 0.0029  +0.2918 ± 0.0020  0.653/0.653  ok
+lcnn_ref_ens0_init2         0     <1e-04       5.4   0.02%  0.4487 ± 0.0019  0.4487 ± 0.0019  +0.0205 ± 0.0013  0.876/0.876  ok
+lcnn_ref_ens1               0     <1e-04      5.27   0.03%  0.3915 ± 0.0017  0.3915 ± 0.0017  -0.0368 ± 0.0009  0.916/0.916  ok
+gelt_k4_ens0[0]             5    2.5e-04  5.41e+06 100.00%  nan ± nan  0.3709 ± 0.0016  +nan ± nan  -0.000/0.937  FAIL
+                         worst configurations (chain index): [13466, 19109, 8906, 19502, 9661]
+gelt_k4_ens0[1]             6    3.0e-04  1.91e+07 100.00%  nan ± nan  0.6189 ± 0.0021  +nan ± nan  -0.000/0.886  FAIL
+                         worst configurations (chain index): [13466, 8906, 19109, 19502, 14980]
+gelt_k4_ens0[2]             6    3.0e-04     6e+07 100.00%  nan ± nan  0.6223 ± 0.0024  +nan ± nan  -0.000/0.886  FAIL
+                         worst configurations (chain index): [13466, 8906, 19109, 19502, 14980]
+gelt_k4_ens0[3]             6    3.0e-04  7.11e+06 100.00%  nan ± nan  0.6181 ± 0.0022  +nan ± nan  -0.000/0.897  FAIL
+                         worst configurations (chain index): [13466, 19109, 8906, 19502, 14980]
+
+failures by architecture:
+   GELT K=1           0 of 5   []
+   L-CNN (ours)       2 of 3   [lcnn_ens0, lcnn_ens0_p2]
+   L-CNN (authors')   0 of 4   []
+   GELT K>1           1 of 1   [gelt_k4_ens0]
+   one-sided Fisher (GELT K=1 fails less than the L-CNNs pooled): p = 0.318
+
+READING: R-H1 — GELT's operators are usable at production statistics and the L-CNNs' are not without cuts (quote the counts and the failures' size)
+   GELT K>1 reported apart (expected to fail, P13): gelt_k4_ens0 FAIL
+
+wrote results/glueball/hs_tails_readout.pt, results/glueball/hs_tails_readout.txt
+
+$ grep -E "anchor|saved|Error|Traceback" logs/hs_tails.log
+configs:   0%|          | 0/20000 [00:00<?, ?it/s]  anchor gelt_ens0: |Δ| = 0.0e+00 (scale 5.86e+02)
+  anchor gelt_ens0_init1: |Δ| = 0.0e+00 (scale 6.53e+01)
+  anchor gelt_ens0_init2: |Δ| = 0.0e+00 (scale 3.00e+02)
+  anchor gelt_ens1: |Δ| = 0.0e+00 (scale 2.62e+02)
+  anchor gelt_ens2: |Δ| = 0.0e+00 (scale 5.57e+02)
+  anchor gelt_k4_ens0: |Δ| = 0.0e+00 (scale 5.35e+02)
+  anchor lcnn_ens0: |Δ| = 0.0e+00 (scale 1.23e+01)
+  anchor lcnn_ens0_p2: |Δ| = 0.0e+00 (scale 5.65e+01)
+  anchor lcnn_ens1: |Δ| = 0.0e+00 (scale 2.12e+02)
+  anchor lcnn_ref_ens0: |Δ| = 0.0e+00 (scale 6.34e+01)
+  anchor lcnn_ref_ens0_init1: |Δ| = 0.0e+00 (scale 1.28e+03)
+  anchor lcnn_ref_ens0_init2: |Δ| = 0.0e+00 (scale 2.56e+01)
+  anchor lcnn_ref_ens1: |Δ| = 0.0e+00 (scale 6.61e+01)
+saved 20000 configurations × 13 nets → results/glueball/hs_tails.pt

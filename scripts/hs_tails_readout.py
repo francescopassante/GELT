@@ -31,6 +31,22 @@ Readings, fixed 2026-12-06 before the chain exists (record §11 P14, route A):
   The K = 4 GELT net is reported apart: it is expected to fail (P13), and it is
   why GELT-2 has a pre-norm.
 
+Two further tables, added 2026-12-15 AFTER the first readout had been seen —
+reported, not read (record §11 P14, route A result):
+  pairs   per ensemble, every K = 1 GELT net against every L-CNN net (ours and
+          the authors'): ΔÊ(1) = GELT − L-CNN on the configurations neither
+          net flags as an outlier, paired inside every jackknife sample — the
+          production-statistics version of L19′'s "same operator" (400
+          configurations). The sentence it would support, stated after the
+          unpaired central values were seen: GELT ≤ −3σ against our L-CNN in
+          every pair on both ensembles → "at production statistics GELT's
+          operator is purer than our L-CNN's".
+  P7      §11 P7's pre-registered failure criterion (written for the 400-
+          configuration test split, with A₀) applied to this chain with Ê(1)
+          in its place: a K = 1 net fails if it fails here, or if its cut Ê(1)
+          is not below the cross-fitted classical 4-level GEVP's. Counts and
+          the one-sided Fisher p, GELT against the L-CNNs pooled.
+
 Flags: --in=<blob> (default results/glueball/hs_tails.pt), --zcut=10,
 --share=0.10, --blocks=200, --out=<stem> (default results/glueball/hs_tails_readout).
 """
@@ -115,8 +131,22 @@ def analyse(x, basis, block):
 
     v, err = vh.jackknife(fn, n, block)
     return {"n": n, "n_out": int(out_mask.sum()), "zmax": float(zc.max()),
-            "share": top1_share(x), "v": v, "e": err,
+            "share": top1_share(x), "v": v, "e": err, "mask": out_mask,
             "worst": [int(i) for i in torch.argsort(zc, descending=True)[:5]]}
+
+
+def paired(xg, mg, xl, ml, block):
+    """ΔÊ(1), Δη(2) = first − second on the configurations neither flags."""
+    clean = ~(mg | ml)
+
+    def fn(keep):
+        k = keep & clean
+        Cg, Cl = vh.corr1(xg[k], 4), vh.corr1(xl[k], 4)
+        e = lambda C: -torch.log(C[1] / C[0])
+        eta = lambda C: C[2] ** 2 / (C[0] * C[4])
+        return torch.stack([e(Cg) - e(Cl), eta(Cg) - eta(Cl)])
+
+    return vh.jackknife(fn, xg.shape[0], block)
 
 
 def fails(r):
@@ -184,8 +214,55 @@ def main():
         say("   GELT K>1 reported apart (expected to fail, P13): "
             + ", ".join(f"{lb} {'FAIL' if res[lb]['fails'] else 'ok'}" for lb in groups["GELT K>1"]))
 
+    # ── reported, not read (added after the first readout; see the docstring) ──
+    ens = {lb: int(nets[lb].get("ensemble_seed") or 0) for lb in res}
+    say("\npairs (reported, not read): ΔÊ(1) = GELT − L-CNN on the configurations "
+        "neither flags, same chain, paired")
+    pair_rows = []
+    for g in groups["GELT K=1"]:
+        for lb in l_lbs:
+            if ens[lb] != ens[g]:
+                continue
+            xg, xl = blob["obars"][g].double(), blob["obars"][lb].double()
+            v, e = paired(xg, res[g]["outputs"][0]["mask"], xl, res[lb]["outputs"][0]["mask"], block)
+            pair_rows.append((g, lb, float(v[0]), float(e[0])))
+            say(f"   ens{ens[g]}  {g:18s} − {lb:20s}  ΔÊ(1) {v[0]:+.4f} ± {e[0]:.4f} "
+                f"({v[0] / e[0]:+.1f}σ)   Δη(2) {v[1]:+.4f} ± {e[1]:.4f}")
+    ours = [r for r in pair_rows if res[r[1]]["arch"] == "lcnn"]
+    if ours:
+        hit = sum(err > 0 and d <= -3 * err for _, _, d, err in ours)
+        ens_cov = sorted({ens[r[0]] for r in ours})
+        say(f"   GELT ≤ −3σ against our L-CNN in {hit} of {len(ours)} pairs "
+            f"(ensembles {ens_cov})")
+
+    say("\nP7's criterion on this chain (reported, not read): fail = fails here, or cut Ê(1) "
+        "not below the classical GEVP's")
+    p7 = {}
+    for lb, r in res.items():
+        if r["n_states"] != 1:
+            continue
+        o = r["outputs"][0]
+        behind = not (float(o["v"][5]) < 0)
+        p7[lb] = r["fails"] or behind
+        say(f"   {lb:22s} cut Ê(1) − classical {float(o['v'][5]):+.4f} ± {float(o['e'][5]):.4f}  "
+            f"{'FAIL' if p7[lb] else 'ok'}" + ("  (tails)" if r["fails"] else ""))
+    g7 = sum(p7[lb] for lb in groups["GELT K=1"])
+    l7 = sum(p7[lb] for lb in l_lbs)
+    if groups["GELT K=1"] and l_lbs:
+        p = fisher_one_sided(g7, len(groups["GELT K=1"]) - g7, l7, len(l_lbs) - l7)
+        ours7 = sum(p7[lb] for lb in groups["L-CNN (ours)"])
+        auth = groups["L-CNN (authors')"]
+        auth7 = sum(p7[lb] for lb in auth)
+        say(f"   GELT K=1 {g7} of {len(groups['GELT K=1'])}, L-CNNs {l7} of {len(l_lbs)} "
+            f"(ours {ours7} of {len(groups['L-CNN (ours)'])}, authors' {auth7} of {len(auth)});"
+            f"  one-sided Fisher p = {p:.4f}")
+
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
-    torch.save({"results": res, "meta": meta, "zcut": ZCUT, "share": SHARE}, OUT + ".pt")
+    for r in res.values():
+        for o in r["outputs"]:
+            o.pop("mask", None)
+    torch.save({"results": res, "meta": meta, "zcut": ZCUT, "share": SHARE,
+                "pairs": pair_rows, "p7": p7}, OUT + ".pt")
     with open(OUT + ".txt", "w") as fh:
         fh.write("\n".join(lines) + "\n")
     print(f"\nwrote {OUT}.pt, {OUT}.txt")

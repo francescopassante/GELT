@@ -103,6 +103,12 @@ before quoting any number.
   both behind `shapes_sm`; record §5.7): there the architecture is not the
   variable, and GELT-2 is aimed at the K-state spectrum instead (P14), with
   the pre-norm only: its static kernel κ made W⁴ˣ⁴ worse, not better.
+  **At production statistics (P14 route A, one fresh 20k chain) the tail
+  separates them**: all 5 K = 1 GELT operators are clean, 2 of our 3 L-CNN
+  operators (both ens0) are unusable without cuts (one configuration holds
+  99.5–100% of C(0)), the authors' are clean but 3 of 4 are less pure than the
+  GEVP; P7's criterion post hoc: GELT 0/5, L-CNNs 5/7, p = 0.027. GELT K = 4
+  fails too — the case for the pre-norm (stage 2).
 - **Vacuum wavefunctional (§11 P12, ens0).** On the exact vacuum score the
   classical ansatz leaves ε = 0.020 (a rescaled 3D Wilson action alone 0.149;
   smeared loop shapes are the lever). GELT, frozen-α and our L-CNN residual over

@@ -122,16 +122,28 @@ def test_tails_readout_end_to_end(tmp_path):
     basis = torch.stack([clean + 0.5 * torch.randn(N, Nt, generator=gen, dtype=torch.float64)
                          for _ in range(4)])
     blob = {"obars": {"g": clean, "l": dirty, "r": clean.clone()}, "Obar_basis": basis,
-            "nets": {"g": {"arch": "gelt", "n_states": 1}, "l": {"arch": "lcnn", "n_states": 1},
-                     "r": {"arch": "lcnn_ref", "n_states": 1}},
+            "nets": {"g": {"arch": "gelt", "n_states": 1, "ensemble_seed": 0},
+                     "l": {"arch": "lcnn", "n_states": 1, "ensemble_seed": 0},
+                     "r": {"arch": "lcnn_ref", "n_states": 1, "ensemble_seed": 0}},
             "meta": {"seed": 1003, "n_skip": 5, "smoke": True}}
     torch.save(blob, tmp_path / "t.pt")
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "hs_tails_readout.py"),
                     f"--in={tmp_path / 't.pt'}", f"--out={tmp_path / 'r'}", "--blocks=50"],
                    check=True, capture_output=True, cwd=ROOT)
-    res = torch.load(tmp_path / "r.pt", weights_only=False)["results"]
+    out = torch.load(tmp_path / "r.pt", weights_only=False)
+    res = out["results"]
     assert not res["g"]["fails"] and not res["r"]["fails"] and res["l"]["fails"]
     assert res["l"]["outputs"][0]["n_out"] == 3 and res["g"]["outputs"][0]["n_out"] == 0
+    # pairs: the spiked net is compared on the configurations neither flags, so
+    # against an identical clean series the difference is exactly zero
+    pairs = {(g, lb): (d, e) for g, lb, d, e in out["pairs"]}
+    assert set(pairs) == {("g", "l"), ("g", "r")}
+    assert abs(pairs[("g", "l")][0]) < 1e-12 and abs(pairs[("g", "r")][0]) < 1e-12
+    # …and a zero difference with zero error is not counted as "GELT ≤ −3σ"
+    txt = (tmp_path / "r.txt").read_text()
+    assert "against our L-CNN in 0 of 1 pairs" in txt
+    # P7's criterion: the spike fails, the clean nets beat the noisier classical basis
+    assert out["p7"] == {"g": False, "l": True, "r": False}
 
 
 # ── the K-state comparison ────────────────────────────────────────────────────

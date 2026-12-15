@@ -75,6 +75,7 @@ and are kept as they were.
 | L28 | GELT's step costs 3.9× our L-CNN's; the transport is 62.8% of it | ESTABLISHED against ours; unmeasured against theirs | §8 |
 | L29 | 4D APE at α = 0.5, n steps ≡ Wilson flow at t = n·α/6 | ESTABLISHED (standing fact) | §7 |
 | L30 | Networks residual over the 28-operator classical vacuum ansatz remove ~60% of its error on the exact vacuum score (ε(full) 0.020 → 0.007; GELT, frozen-α and L-CNN alike) and reduce its error on exact relative weights on 6–7 of 8 ladders (median χ² ratio 0.29–0.76) | ESTABLISHED as an improvement at one seed, one ensemble; **not validated** by V5's rule on either family (`noise` config 1800 defeats every model; on `plane` config 1600 `full` is exact and the nets are not); stronger classical arm untried | §11 P12 |
+| L31 | At production statistics (one fresh 20 000-configuration chain, every completed 4-level net): **every K = 1 GELT operator is clean** (5 of 5, no outlier, z_max ≤ 5.5, all purer than the classical GEVP); **2 of our 3 L-CNN operators — both ens0 runs — are not usable without cuts** (11 catastrophic configurations each, |z| up to 1.6·10²⁶, one configuration holding 99.5–100% of C(0)); the authors' 4 are tail-clean but 3 of 4 are less pure than the classical GEVP. Pre-registered reading R-H1 (Fisher p = 0.32); §11 P7's criterion applied post hoc: GELT 0 of 5, L-CNNs 5 of 7, p = 0.027 | ESTABLISHED for one chain (the P7 count reported, not adopted) | §11 P14 |
 | — | Z₂ APE smearing at α = 0.5 is not gauge covariant and freezes after one step | ESTABLISHED **defect, unfixed** | §9 |
 
 ---
@@ -1740,6 +1741,54 @@ fail → "GELT's operators are usable at production statistics and the L-CNNs'
 are not without cuts" (with counts and the one-sided Fisher p, which at 5 vs 7
 cannot be small); **R-H0** otherwise, and L19′ stands unqualified. GELT K = 4 is
 reported apart. Tests: `tests/test_p14_tools.py`.
+
+*Route A result (run finished by 2026-12-15, V100, commit `5b97805`; verbatim in
+`notes/raw/hs_tails_readout_2026-12-15.txt`).* 13 nets on one fresh chain,
+N = 20 000, seed 1003; every anchor exact (|Δ| = 0 against each net's own
+`network_obar`).
+
+| arm | nets | failing | what fails | Ê(1), clean or after cuts | Ê(1) − classical |
+|---|---|---|---|---|---|
+| GELT K = 1 | 5 | **0** | — (z_max 5.2–5.5, top-1 0.03%) | 0.372–0.378 | −0.050 … −0.056 |
+| our L-CNN | 3 | **2** (both ens0) | 11 configs each, z up to 2.4·10⁷ / 1.6·10²⁶, top-1 99.5% / 100% | ens0 0.381, 0.379 (cut); ens1 0.377 | ens1 −0.051 |
+| authors' L-CNN | 4 | 0 | — | ens0 0.459, 0.720, 0.449; ens1 0.392 | +0.031, +0.292, +0.021; −0.037 |
+| GELT K = 4 | 1 | 1 | 5–6 configs per output, z up to 6·10⁷ | ground output 0.371 (cut) | — |
+
+**Reading: R-H1** — every K = 1 GELT net passes and two L-CNN nets fail. The
+sentence it licenses, with its counts: *at production statistics all five GELT
+operators are usable as they are; two of the three L-CNN operators of our own
+implementation — the two trained on ensemble 0 — are not without cuts (11 of
+20 000 configurations, 0.055%, each able to hold the whole of C(0)), while the
+authors' L-CNN operators are tail-clean.* The one-sided Fisher p = 0.32 is all
+that 0 of 5 against 2 of 7 can give, as the reading anticipated; the size of
+the failures, not the p, carries it. Five things:
+- **The failure is the polynomial tail S4 foresaw**: the orbit-based rate for
+  the `p2` net, ≈ 3·10⁻⁴ per configuration, predicted ≈ 5 events; 11 came
+  (5.5·10⁻⁴). Configuration 11368 is among the worst of *both* ens0 L-CNN
+  trainings — a configuration-level trigger shared by two runs of one arm.
+- **After cutting its 11 configurations the L-CNN operator is good**: 0.379 and
+  0.381 against GELT's 0.375–0.378 on the same ensemble. So L19′ holds in the
+  bulk; the asymmetry is the tail.
+- **The authors' L-CNN fails on purity instead** (A2 seen again, at 50× the
+  statistics): three of four runs have Ê(1) above the classical GEVP's, one by
+  +0.29 (the run that was 4.9σ below the GEVP on the test split).
+- **GELT is not immune**: the K = 4 net fails here too (5–6 configurations per
+  output). The orbit estimate of P13 (≈ 0.17%) was ~6× too high — 7
+  configurations clustered over 48 transforms — and this chain is the clean
+  rate. Its ground output, after cuts, is the purest operator on the chain
+  (0.371), consistent with RS4. This is why GELT-2 has a pre-norm, and why
+  stage 2 is the test of it.
+- **Post hoc, not adopted**: §11 P7's pre-registered failure criterion (a run
+  fails on its tail or if it does not beat the GEVP), written for the test
+  split with A₀ and applied here with Ê(1): GELT 0 of 5, L-CNNs 5 of 7 (ours 2
+  of 3, the authors' 3 of 4), one-sided Fisher **p = 0.027**. "Every GELT
+  training gave a production-usable operator purer than the classical basis;
+  the L-CNN trainings did so in 2 of 7" is the strongest GELT-vs-L-CNN sentence
+  in the record — and it is post hoc on the metric and the dataset, so it is
+  quoted as such or confirmed by stage 2. The readout now prints this count
+  and, also reported and not read, the paired ΔÊ(1) of every GELT–L-CNN pair on
+  the configurations neither flags (`scripts/hs_tails_readout.py`, re-run on
+  the V100: seconds).
 
 *Stage 2 tooling (2026-12-06, before any run).* `scripts/kstate_shootout.sh`
 runs the arms seed by seed (each untrained twin first: minutes, criterion (c),
