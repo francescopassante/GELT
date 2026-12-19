@@ -770,8 +770,10 @@ def calibrate_head_rows(head, Obar0, target):
                          f"constant to round-off, and rescaling it would amplify the "
                          f"round-off (see the K = 1 branch in main).")
     lam = (target / c0).sqrt()
-    head.weight.mul_(lam.to(head.weight.dtype)[:, None])
-    head.bias.mul_(lam.to(head.bias.dtype))
+    # Ō comes back on the CPU (held_out_obar); the head lives on the training
+    # device — .to(tensor) moves both dtype and device.
+    head.weight.mul_(lam.to(head.weight)[:, None])
+    head.bias.mul_(lam.to(head.bias))
     return lam, c0
 
 
@@ -1329,6 +1331,10 @@ def main():
             # the run a GLUEBALL_WARM_FROM start took its weights from.
             "n_states": N_STATES,
             "warm_from": WARM_FROM or None,
+            # whether the readout was rescaled to C(0) = target at the start
+            # (per output for K > 1): it changes the start, never the class
+            "calibrate_c0": CALIBRATE_C0,
+            "calibrate_target": CALIBRATE_TARGET if CALIBRATE_C0 else None,
         },
     }
     if learned is not None:

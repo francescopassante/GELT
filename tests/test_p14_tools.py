@@ -26,12 +26,17 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 
 def _import(name):
-    argv = sys.argv
+    """A script module, imported with an empty argv and without leaking state:
+    ``spectrum_readout`` (behind ``kstate_compare``) sets torch's default dtype
+    to float64 at import, which would change every test collected after this
+    file."""
+    argv, dtype = sys.argv, torch.get_default_dtype()
     sys.argv = argv[:1]
     try:
         return __import__(name)
     finally:
         sys.argv = argv
+        torch.set_default_dtype(dtype)
 
 
 def _ar(m, B, Nt, gen):
@@ -72,6 +77,22 @@ def test_calibrate_head_rows_sets_every_output_and_keeps_the_trace():
         return kyfan_trace(C[0], C[1])
 
     assert torch.allclose(trace(before), trace(after), rtol=1e-8)
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available() and not torch.cuda.is_available(),
+                    reason="needs a second device")
+def test_calibrate_head_rows_works_with_the_head_on_another_device():
+    """Ō arrives on the CPU while the head is on the training device — the
+    case that failed on the V100 at P14 stage 2 (cuda:0 and cpu)."""
+    tg = _import("train_glueball")
+    dev = "cuda" if torch.cuda.is_available() else "mps"
+    head = torch.nn.Linear(3, 2).to(dev)  # float32: MPS has no float64
+    obar = torch.randn(4, 24, 2, dtype=torch.float64) * torch.tensor([10.0, 0.1], dtype=torch.float64)
+    w0 = head.weight.detach().cpu().clone()
+    with torch.no_grad():  # as in train_glueball.main
+        lam, _ = tg.calibrate_head_rows(head, obar, 1.0)
+    assert head.weight.device.type == dev
+    assert torch.allclose(head.weight.detach().cpu(), w0 * lam.float()[:, None], rtol=1e-6)
 
 
 def test_calibrate_head_rows_refuses_a_constant_output():
@@ -158,7 +179,9 @@ def test_kstate_compare_end_to_end(tmp_path):
         return torch.randn(K, K, generator=gen, dtype=torch.float64)
 
     def dump(name, obars, arch, seed, rnd=False, prenorm=False):
-        torch.save({"gelt_obars": obars, "gelt_obar": obars[..., 0], "Obar_basis": basis,
+        # train_glueball's layout: (K, configurations, Nt), like Obar_basis
+        obars = obars.permute(2, 0, 1).contiguous()
+        torch.save({"gelt_obars": obars, "gelt_obar": obars[0], "Obar_basis": basis,
                     "meta": {"n_states": K, "arch": arch, "init_seed": seed, "ensemble_seed": 0,
                              "random_init": rnd, "prenorm": prenorm, "static_kernel": False,
                              "alpha_mode": "softmax", "jack_block": 10}},
@@ -169,7 +192,7 @@ def test_kstate_compare_end_to_end(tmp_path):
         dump(f"lc{s}", modes @ mix() + 0.8 * contam @ mix(), "lcnn", s)
         dump(f"pnr{s}", contam @ mix() + 0.05 * modes, "gelt", s, rnd=True, prenorm=True)
     spiky = modes @ mix() + 0.2 * contam @ mix()
-    spiky[17, 3, 1] = 1e6
+    spiky[17, 3, 1] = 1e6  # (configuration, t, output): dump() transposes it
     dump("ref0", spiky, "lcnn_ref", 0)
     files = sorted(str(p) for p in tmp_path.glob("*_test_obars.pt"))
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "kstate_compare.py"), *files,
@@ -185,3 +208,22 @@ def test_kstate_compare_end_to_end(tmp_path):
     keys = out["keys"]
     s = out["central"][keys.index("run:gelt_pn_s0|sumE1")].item()
     assert 1.68 - 0.05 < s < 1.68 + 0.6
+
+    # a dump in the transposed layout is refused, not read
+    bad = torch.load(tmp_path / "pn0_test_obars.pt", weights_only=False)
+    bad["gelt_obars"] = bad["gelt_obars"].permute(1, 2, 0).contiguous()
+    (tmp_path / "bad").mkdir()
+    torch.save(bad, tmp_path / "bad" / "pn0_test_obars.pt")
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "kstate_compare.py"),
+                        str(tmp_path / "bad" / "pn0_test_obars.pt"), "--k=3",
+                        f"--out={tmp_path / 'bad' / 'c'}"], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode != 0 and "expected (K = 3" in (r.stdout + r.stderr)
+
+
+def test_arm_labels_separate_the_calibrated_l_cnn():
+    kc = _import("kstate_compare")
+    assert kc.arm_of({"arch": "lcnn"}) == "lcnn"
+    assert kc.arm_of({"arch": "lcnn", "calibrate_c0": True}) == "lcnn_cal"
+    # calibration is the authors' arm's standard setting, not a separate arm
+    assert kc.arm_of({"arch": "lcnn_ref", "calibrate_c0": True}) == "lcnn_ref"
+    assert kc.arm_of({"arch": "gelt", "prenorm": True}) == "gelt_pn"

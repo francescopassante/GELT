@@ -24,7 +24,9 @@ twin has no validation loss — the only change, made before any number):
   (c) the run's Ky Fan trace, mean_Δ∈{1,2} Σ_n λ_n(Δ), is within 5% of its
       untrained twin's (n/a without a twin).
 Readings (P14, as written there), GELT-2 = ``gelt_pn`` against each L-CNN arm,
-paired by init seed on the same configurations:
+paired by init seed on the same configurations — against our L-CNN on
+``lcnn_cal`` (A1's settings + per-output C(0) calibration, declared before its
+runs because A1's settings cannot start at seeds 1, 2), ``lcnn`` reported:
   R-G1  gelt_pn below the arm on ΣÊ(1) in every paired seed (and at least 3
         seeds), combined ≤ −3σ, and no more failures → "a clear advantage over
         that arm", quoted with the failure counts (one-sided Fisher).
@@ -61,7 +63,11 @@ ZCUT = float(_flag("zcut", "10"))
 SHARE = float(_flag("share", "0.10"))
 OUT = _flag("out", "results/glueball/kstate_compare")
 PATHS = [a for a in sys.argv[1:] if not a.startswith("--")]
-GELT2, COMPARATORS, ATTRIBUTION = "gelt_pn", ("lcnn", "lcnn_ref"), "gelt"
+# `lcnn_cal` is our L-CNN at A1's settings plus the per-output C(0) calibration:
+# at A1's settings alone it cannot start at init seeds 1 and 2 (record §11 P14,
+# stage 2), so the reading against our L-CNN is made on it; `lcnn` (seed 0
+# only) is reported beside it.
+GELT2, COMPARATORS, ATTRIBUTION = "gelt_pn", ("lcnn_cal", "lcnn", "lcnn_ref"), "gelt"
 
 # One source for the estimators: spectrum_readout (its argv check must not see ours).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,9 +79,12 @@ torch.set_default_dtype(torch.float64)
 
 
 def arm_of(meta):
+    """The arm a dump belongs to. Calibration is part of the authors' arm's
+    standard settings, so it marks an arm (``_cal``) only for the others."""
     arch = meta.get("arch") or "gelt"
     return (arch + ("_pn" if meta.get("prenorm") else "") + ("_sk" if meta.get("static_kernel") else "")
-            + ("" if meta.get("alpha_mode", "softmax") in ("softmax", None) else f"_{meta['alpha_mode']}"))
+            + ("" if meta.get("alpha_mode", "softmax") in ("softmax", None) else f"_{meta['alpha_mode']}")
+            + ("_cal" if meta.get("calibrate_c0") and arch != "lcnn_ref" else ""))
 
 
 def load_runs(paths):
@@ -89,6 +98,13 @@ def load_runs(paths):
             ref = (d["Obar_basis"].double(), int(m.get("ensemble_seed") or 0), p)
         elif not sr._same_configs(ref[0], d["Obar_basis"].double()):
             raise SystemExit(f"{p} is not on {ref[2]}'s test configurations")
+        # train_glueball stores the K series as (K, configurations, Nt), the
+        # layout of Obar_basis (operators, configurations, Nt). Refuse anything
+        # else rather than read it transposed.
+        o, b = d["gelt_obars"], d["Obar_basis"]
+        if o.dim() != 3 or o.shape[0] != K or tuple(o.shape[1:]) != tuple(b.shape[1:]):
+            raise SystemExit(f"{p}: gelt_obars has shape {tuple(o.shape)}; expected "
+                             f"(K = {K}, {b.shape[1]}, {b.shape[2]}) like its Obar_basis")
         key = ("twin" if m.get("random_init") else "run", arm_of(m), int(m.get("init_seed") or 0))
         if key in runs:
             raise SystemExit(f"two dumps for {key}: {runs[key]['path']} and {p}")
@@ -101,15 +117,14 @@ def load_runs(paths):
 def failures(o, twin_trace, trace):
     """(a) top-1 share of any GEVP level, (b) robust z of any output, (c) twin.
 
-    ``o`` is a dump's ``gelt_obars``, ``(configurations, Nt, K)``.
+    ``o`` is a dump's ``gelt_obars``, ``(K, configurations, Nt)``.
     """
-    Ou = o.permute(2, 0, 1)
-    Ou = Ou / Ou.std(dim=(1, 2), keepdim=True)
+    Ou = o / o.std(dim=(1, 2), keepdim=True)
     C = sr.Blocks(Ou, [0], Ou.shape[1], 1).corr(torch.ones(1, dtype=torch.bool))
     _, V = sr.gevp_vectors(C, t0=0, td=1, eps=1e-10, truncate=True)
     levels = torch.einsum("kn,kbt->nbt", V, Ou)
     share = max(top1_share(lv) for lv in levels)
-    zmax = max(float(robust_z(o[..., k]).max()) for k in range(o.shape[-1]))
+    zmax = max(float(robust_z(o[k]).max()) for k in range(o.shape[0]))
     tw = (trace <= 1.05 * twin_trace) if twin_trace is not None else None
     return {"share": share, "zmax": zmax, "twin_flat": tw,
             "fail": share > SHARE or zmax > ZCUT or bool(tw)}
@@ -121,7 +136,7 @@ def main():
     block = int(BLOCK or first.get("jack_block", 10))
     B = basis.shape[1]
     starts = list(range(0, B - B % block, block))
-    fams = {f"{kind}:{arm}_s{seed}": r["obars"].permute(2, 0, 1) for (kind, arm, seed), r in runs.items()}
+    fams = {f"{kind}:{arm}_s{seed}": r["obars"] for (kind, arm, seed), r in runs.items()}
     unit = {n: O / O.std(dim=(1, 2), keepdim=True) for n, O in fams.items()}
     blocks = {n: sr.Blocks(O, starts, block, sr.DMAX) for n, O in unit.items()}
 

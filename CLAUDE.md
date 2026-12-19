@@ -107,8 +107,10 @@ before quoting any number.
   separates them**: all 5 K = 1 GELT operators are clean, 2 of our 3 L-CNN
   operators (both ens0) are unusable without cuts (one configuration holds
   99.5–100% of C(0)), the authors' are clean but 3 of 4 are less pure than the
-  GEVP; P7's criterion post hoc: GELT 0/5, L-CNNs 5/7, p = 0.027. GELT K = 4
-  fails too — the case for the pre-norm (stage 2).
+  GEVP; P7's criterion post hoc: GELT 0/5, L-CNNs 5/7, p = 0.027. Paired on the
+  same configurations, GELT is slightly purer than our L-CNN in all 7 pairings
+  (ΔÊ(1) −0.001 … −0.006, the size of the seed spread). GELT K = 4 fails too —
+  the case for the pre-norm (stage 2).
 - **Vacuum wavefunctional (§11 P12, ens0).** On the exact vacuum score the
   classical ansatz leaves ε = 0.020 (a rescaled 3D Wilson action alone 0.149;
   smeared loop shapes are the lever). GELT, frozen-α and our L-CNN residual over
@@ -709,7 +711,11 @@ subdirectories. `README.md` has the one-line table; the details that matter:
 - **`kstate_shootout.sh` / `kstate_compare.py`** — P14 stage 2: the K = 8 Ky Fan
   spectrum, GELT with `--prenorm` against both L-CNNs, 3 seeds, each untrained
   twin first; stems asked of the trainer, the L-CNN arms' lr/init read from
-  their K = 1 dumps. The readout pairs runs by seed on ΣÊ(1) (a span
+  their K = 1 dumps. Our L-CNN runs as **`lcnn_cal`** (`--calibrate-c0=1`,
+  tagged `_cal`): at A1's settings its C_kk(0) at init spans 27 orders of
+  magnitude across seeds and falls below `kyfan_loss`'s 1e-8 floor at seeds 1–2,
+  which makes the solve singular (record P14; the floor is left as is, it never
+  binds on GELT). The readout pairs runs by seed on ΣÊ(1) (a span
   invariant) and cross-fitted Ê₀(1), with the failure criteria (top-1 share,
   robust z, twin trace). `train_glueball.calibrate_head_rows` makes
   `GLUEBALL_CALIBRATE_C0` work for K outputs. `scripts/attention_usage.py` is

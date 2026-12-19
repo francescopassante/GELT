@@ -56,3 +56,45 @@ configs:   0%|          | 0/20000 [00:00<?, ?it/s]  anchor gelt_ens0: |Δ| = 0.0
   anchor lcnn_ref_ens0_init2: |Δ| = 0.0e+00 (scale 2.56e+01)
   anchor lcnn_ref_ens1: |Δ| = 0.0e+00 (scale 6.61e+01)
 saved 20000 configurations × 13 nets → results/glueball/hs_tails.pt
+
+──────────────────────────────────────────────────────────────────────────────
+Second block (2026-12-15): the same readout re-run at commit 7dd40bc, which adds
+the two reported-not-read sections. Verbatim:
+$ python scripts/hs_tails_readout.py | sed -n '/^pairs/,$p'
+
+pairs (reported, not read): ΔÊ(1) = GELT − L-CNN on the configurations neither flags, same chain, paired
+   ens0  gelt_ens0          − lcnn_ens0             ΔÊ(1) -0.0058 ± 0.0004 (-14.2σ)   Δη(2) -0.0007 ± 0.0014
+   ens0  gelt_ens0          − lcnn_ens0_p2          ΔÊ(1) -0.0034 ± 0.0004 (-9.1σ)   Δη(2) -0.0022 ± 0.0013
+   ens0  gelt_ens0          − lcnn_ref_ens0         ΔÊ(1) -0.0838 ± 0.0009 (-89.4σ)   Δη(2) +0.0702 ± 0.0032
+   ens0  gelt_ens0          − lcnn_ref_ens0_init1   ΔÊ(1) -0.3447 ± 0.0022 (-160.0σ)   Δη(2) +0.2781 ± 0.0055
+   ens0  gelt_ens0          − lcnn_ref_ens0_init2   ΔÊ(1) -0.0734 ± 0.0010 (-73.0σ)   Δη(2) +0.0557 ± 0.0034
+   ens0  gelt_ens0_init1    − lcnn_ens0             ΔÊ(1) -0.0033 ± 0.0004 (-8.0σ)   Δη(2) -0.0009 ± 0.0014
+   ens0  gelt_ens0_init1    − lcnn_ens0_p2          ΔÊ(1) -0.0009 ± 0.0004 (-2.1σ)   Δη(2) -0.0024 ± 0.0015
+   ens0  gelt_ens0_init1    − lcnn_ref_ens0         ΔÊ(1) -0.0813 ± 0.0009 (-90.2σ)   Δη(2) +0.0699 ± 0.0031
+   ens0  gelt_ens0_init1    − lcnn_ref_ens0_init1   ΔÊ(1) -0.3421 ± 0.0021 (-161.7σ)   Δη(2) +0.2779 ± 0.0053
+   ens0  gelt_ens0_init1    − lcnn_ref_ens0_init2   ΔÊ(1) -0.0708 ± 0.0009 (-74.9σ)   Δη(2) +0.0555 ± 0.0033
+   ens0  gelt_ens0_init2    − lcnn_ens0             ΔÊ(1) -0.0056 ± 0.0005 (-12.4σ)   Δη(2) +0.0008 ± 0.0016
+   ens0  gelt_ens0_init2    − lcnn_ens0_p2          ΔÊ(1) -0.0032 ± 0.0004 (-7.9σ)   Δη(2) -0.0007 ± 0.0014
+   ens0  gelt_ens0_init2    − lcnn_ref_ens0         ΔÊ(1) -0.0836 ± 0.0010 (-82.3σ)   Δη(2) +0.0717 ± 0.0035
+   ens0  gelt_ens0_init2    − lcnn_ref_ens0_init1   ΔÊ(1) -0.3445 ± 0.0021 (-161.0σ)   Δη(2) +0.2797 ± 0.0055
+   ens0  gelt_ens0_init2    − lcnn_ref_ens0_init2   ΔÊ(1) -0.0731 ± 0.0009 (-79.1σ)   Δη(2) +0.0572 ± 0.0032
+   ens1  gelt_ens1          − lcnn_ens1             ΔÊ(1) -0.0048 ± 0.0003 (-14.7σ)   Δη(2) +0.0031 ± 0.0012
+   ens1  gelt_ens1          − lcnn_ref_ens1         ΔÊ(1) -0.0193 ± 0.0005 (-40.6σ)   Δη(2) +0.0211 ± 0.0018
+   GELT ≤ −3σ against our L-CNN in 6 of 7 pairs (ensembles [0, 1])
+
+P7's criterion on this chain (reported, not read): fail = fails here, or cut Ê(1) not below the classical GEVP's
+   gelt_ens0              cut Ê(1) − classical -0.0529 ± 0.0008  ok
+   gelt_ens0_init1        cut Ê(1) − classical -0.0503 ± 0.0008  ok
+   gelt_ens0_init2        cut Ê(1) − classical -0.0527 ± 0.0008  ok
+   gelt_ens1              cut Ê(1) − classical -0.0561 ± 0.0008  ok
+   gelt_ens2              cut Ê(1) − classical -0.0559 ± 0.0008  ok
+   lcnn_ens0              cut Ê(1) − classical -0.0471 ± 0.0007  FAIL  (tails)
+   lcnn_ens0_p2           cut Ê(1) − classical -0.0494 ± 0.0008  FAIL  (tails)
+   lcnn_ens1              cut Ê(1) − classical -0.0514 ± 0.0008  ok
+   lcnn_ref_ens0          cut Ê(1) − classical +0.0310 ± 0.0009  FAIL
+   lcnn_ref_ens0_init1    cut Ê(1) − classical +0.2918 ± 0.0020  FAIL
+   lcnn_ref_ens0_init2    cut Ê(1) − classical +0.0205 ± 0.0013  FAIL
+   lcnn_ref_ens1          cut Ê(1) − classical -0.0368 ± 0.0009  ok
+   GELT K=1 0 of 5, L-CNNs 5 of 7 (ours 2 of 3, authors' 3 of 4);  one-sided Fisher p = 0.0265
+
+wrote results/glueball/hs_tails_readout.pt, results/glueball/hs_tails_readout.txt

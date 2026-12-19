@@ -75,7 +75,7 @@ and are kept as they were.
 | L28 | GELT's step costs 3.9× our L-CNN's; the transport is 62.8% of it | ESTABLISHED against ours; unmeasured against theirs | §8 |
 | L29 | 4D APE at α = 0.5, n steps ≡ Wilson flow at t = n·α/6 | ESTABLISHED (standing fact) | §7 |
 | L30 | Networks residual over the 28-operator classical vacuum ansatz remove ~60% of its error on the exact vacuum score (ε(full) 0.020 → 0.007; GELT, frozen-α and L-CNN alike) and reduce its error on exact relative weights on 6–7 of 8 ladders (median χ² ratio 0.29–0.76) | ESTABLISHED as an improvement at one seed, one ensemble; **not validated** by V5's rule on either family (`noise` config 1800 defeats every model; on `plane` config 1600 `full` is exact and the nets are not); stronger classical arm untried | §11 P12 |
-| L31 | At production statistics (one fresh 20 000-configuration chain, every completed 4-level net): **every K = 1 GELT operator is clean** (5 of 5, no outlier, z_max ≤ 5.5, all purer than the classical GEVP); **2 of our 3 L-CNN operators — both ens0 runs — are not usable without cuts** (11 catastrophic configurations each, |z| up to 1.6·10²⁶, one configuration holding 99.5–100% of C(0)); the authors' 4 are tail-clean but 3 of 4 are less pure than the classical GEVP. Pre-registered reading R-H1 (Fisher p = 0.32); §11 P7's criterion applied post hoc: GELT 0 of 5, L-CNNs 5 of 7, p = 0.027 | ESTABLISHED for one chain (the P7 count reported, not adopted) | §11 P14 |
+| L31 | At production statistics (one fresh 20 000-configuration chain, every completed 4-level net): **every K = 1 GELT operator is clean** (5 of 5, no outlier, z_max ≤ 5.5, all purer than the classical GEVP); **2 of our 3 L-CNN operators — both ens0 runs — are not usable without cuts** (11 catastrophic configurations each, |z| up to 1.6·10²⁶, one configuration holding 99.5–100% of C(0)); the authors' 4 are tail-clean but 3 of 4 are less pure than the classical GEVP. Pre-registered reading R-H1 (Fisher p = 0.32); §11 P7's criterion applied post hoc: GELT 0 of 5, L-CNNs 5 of 7, p = 0.027. Paired on the same configurations GELT is **slightly purer than our L-CNN in all 7 pairings** (ΔÊ(1) −0.001 … −0.006, 6 at ≥ 3σ; the size of the seed spread) | ESTABLISHED for one chain (the P7 count and the pairs reported, not adopted) | §11 P14 |
 | — | Z₂ APE smearing at α = 0.5 is not gauge covariant and freezes after one step | ESTABLISHED **defect, unfixed** | §9 |
 
 ---
@@ -1790,6 +1790,33 @@ the failures, not the p, carries it. Five things:
   the configurations neither flags (`scripts/hs_tails_readout.py`, re-run on
   the V100: seconds).
 
+*Route A, the two reported sections (re-run at commit `7dd40bc`, 2026-12-15;
+second block of the raw file).* **P7's count is as read off the table**: GELT 0
+of 5, L-CNNs 5 of 7, one-sided Fisher p = 0.0265 (post hoc, as said). **The
+pairs** — ΔÊ(1) = GELT − L-CNN on the configurations neither net flags, paired
+inside the jackknife:
+- **against our L-CNN, GELT is the purer operator in all 7 pairings**: ens0
+  −0.0009 … −0.0058 (6 pairs = 3 GELT seeds × 2 L-CNN runs; 5 at ≥ 7.9σ, one at
+  −2.1σ), ens1 −0.0048 ± 0.0003 (−14.7σ). The condition stated before the pairs
+  were computed ("≤ −3σ in every pair") is met in 6 of 7, the seventh of the
+  same sign. Δη(2) is not resolved (−0.0024 … +0.0031, ≤ 2.6σ): the difference
+  is at Δ = 1, which is what the Rayleigh loss weights most.
+- **What the σ is not**: it is the chain's noise at fixed weights. The effect,
+  0.001–0.006 in Ê(1) (0.3–1.5%), is the size of the training spread — GELT's
+  three ens0 seeds span 0.0025, the two ens0 L-CNN runs 0.0024 (cut). Read as
+  runs, ens0 is GELT {0.3754, 0.3756, 0.3779} against L-CNN {0.3788, 0.3812}:
+  disjoint, by 0.0009; the exact permutation p for that ordering at 3 vs 2 is
+  0.10. On ens1, one run each.
+- **Against the authors' L-CNN**: −0.07 … −0.34 on ens0, −0.019 on ens1, every
+  pair beyond 40σ.
+The sentence this licenses, beside R-H1: *at 20 000 configurations, after the
+L-CNN's catastrophic configurations are cut, GELT's operator is still the
+purer one in every pairing with our L-CNN — by 0.3–1.5% in Ê(1), the size of
+the seed spread, so "slightly purer in every run" and not "a better
+architecture by a resolved margin"*. It moves L19′ from "the same operator" to
+"the same operator, GELT marginally ahead", consistent with the 400-
+configuration own-loss difference (−0.0032 ± 0.0012, −2.8σ, §5.7).
+
 *Stage 2 tooling (2026-12-06, before any run).* `scripts/kstate_shootout.sh`
 runs the arms seed by seed (each untrained twin first: minutes, criterion (c),
 and a broken setup shows before hours of training), resolving every stem from
@@ -1803,6 +1830,37 @@ the untrained twin's", is computed on the *test* split as the Ky Fan trace
 mean_Δ∈{1,2} Σ_n λ_n(Δ), because an untrained twin has no validation loss.
 ΣÊ(1) is a span invariant, so it needs no cross-fitting; Ê₀(1) is
 cross-fitted.
+
+*Stage 2, first pass (2026-12-15 → 17, V100; driver log pasted 2026-12-19).*
+Done: the three `gelt_pn` runs and their twins, our L-CNN at seed 0, all
+twins; plain GELT K = 8 seed 0 was already on disk (P13's `KF_K=8`). Five
+trainings stopped within 20 s, for two reasons, neither a reading:
+- **The authors' three runs: my bug.** `calibrate_head_rows` left the factors
+  on the CPU while the head was on the GPU. Fixed (`.to(head.weight)`), with a
+  test that reproduces the error on a second device; rerun unchanged.
+- **Our L-CNN at seeds 1 and 2: the loss's absolute floor.** The twins (that
+  very initialisation, test split) put every C_kk(0) at 7·10⁻¹⁰ … 6·10⁻⁹
+  (seed 1) and 9·10⁻¹¹ … 7·10⁻¹⁰ (seed 2) — finite, well above round-off
+  (C/⟨Ō⟩² ≥ 10⁻⁷), correlations well conditioned (min eigenvalue 0.04, 0.0015)
+  — and *all below `kyfan_loss`'s EPS = 10⁻⁸*. The floor lifts only the
+  diagonal, so the normalised C(0) becomes I + 10⁸·(C − diag C), indefinite,
+  and the solve is singular at the first step. At seed 0 the same arm starts
+  at C_kk(0) 9·10¹⁵ … 4·10¹⁷: **our L-CNN's output scale at its production
+  initialisation spans 27 orders of magnitude across three init seeds** — the
+  polynomial stack's sensitivity (the authors' arm had its init_w¹⁹⁸, §5.2),
+  now for ours. The K = 1 L-CNN runs all used seed 0, so this was never seen.
+  The floor is a defect of `kyfan_loss` (scale-dependent, and PSD-breaking
+  when it binds on every output); it is **not** changed, because it is the
+  objective every GELT K-state run trained on and it never binds on them.
+**Deviation, declared before its runs:** the reading against our L-CNN is made
+on **`lcnn_cal`** — A1's settings plus `--calibrate-c0=1`, which rescales each
+readout row to C_kk(0) = 1 at the start and leaves the Ky Fan trace (a GL(K)
+invariant) and the function class untouched — three seeds, twins first,
+tagged `_cal` (`kstate_shootout.sh` default arms are now `gelt_pn, lcnn_cal,
+lcnn_ref, gelt`; `kstate_compare.arm_of` labels calibrated non-reference runs
+`_cal`, and the dump meta now records `calibrate_c0`). The uncalibrated
+seed 0 is reported beside it. A run that never started is not one of P14's
+failures (a)–(c); it is reported as "could not start at A1's settings".
 
 **Worth running only for completeness** (cheap, offline): the excited-state
 gate on the `deep` basis (`gevp_eigenvalues(..., truncate=True)`, second
