@@ -110,7 +110,12 @@ before quoting any number.
   GEVP; P7's criterion post hoc: GELT 0/5, L-CNNs 5/7, p = 0.027. Paired on the
   same configurations, GELT is slightly purer than our L-CNN in all 7 pairings
   (ΔÊ(1) −0.001 … −0.006, the size of the seed spread). GELT K = 4 fails too —
-  the case for the pre-norm (stage 2).
+  the case for the pre-norm (stage 2). **Stage 2 (K = 8, ens0, 3 seeds,
+  2026-12-20)**: GELT-2 ties our L-CNN (ΔΣÊ(1) −0.009 ± 0.017 on 4.9; tail
+  failures 0/3 vs 1/3, p = 0.50) and is far below the authors' at its K = 1
+  settings (3 of 3 seeds, −3.1 … −9.8, probably under-training). 400
+  configurations cannot see the K > 1 tail, so whether the pre-norm cures it is
+  untested, and the 0⁺⁺* (RS3) is not read yet.
 - **Vacuum wavefunctional (§11 P12, ens0).** On the exact vacuum score the
   classical ansatz leaves ε = 0.020 (a rescaled 3D Wilson action alone 0.149;
   smeared loop shapes are the lever). GELT, frozen-α and our L-CNN residual over

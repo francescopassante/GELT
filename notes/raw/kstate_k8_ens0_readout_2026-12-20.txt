@@ -1,0 +1,70 @@
+logs/kstate_shootout_2.log (V100), verbatim as pasted 2026-12-21 — §11 P14 stage 2,
+K = 8, ens0. Second pass: the first pass (2026-12-15 → 17) had left the gelt_pn runs,
+every lcnn_ref twin and the plain GELT run on disk.
+
+[2026-12-19 10:25:38] P14 stage 2: K = 8, ensemble 0, arms gelt_pn,lcnn_cal,lcnn_ref,gelt, seeds 0,1,2 (gelt: 0)
+   gelt_pn: --d-model=16 --prenorm
+   lcnn_cal: --arch=lcnn --grad-checkpoint=0 --lr=0.003 --lcnn-init-scale=0.0001 --calibrate-c0=1 --run-tag=_cal
+   lcnn_ref: --arch=lcnn_ref --grad-checkpoint=0 --lr=0.001 --lcnn-ref-init-w=1.0 --calibrate-c0=1
+   gelt: --d-model=16
+[2026-12-19 10:25:42] ── kstate_k8_ens0_gelt_pn_s0_rnd: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_pn_k8_rnd0_test_obars.pt)
+[2026-12-19 10:25:42] ── kstate_k8_ens0_gelt_pn_s0: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_pn_k8_test_obars.pt)
+[2026-12-19 10:25:46] ── kstate_k8_ens0_lcnn_cal_s0_rnd → logs/kstate_k8_ens0_lcnn_cal_s0_rnd.log
+[2026-12-19 10:28:51]    OK  kstate_k8_ens0_lcnn_cal_s0_rnd
+[2026-12-19 10:28:51] ── kstate_k8_ens0_lcnn_cal_s0 → logs/kstate_k8_ens0_lcnn_cal_s0.log
+[2026-12-19 14:15:12]    OK  kstate_k8_ens0_lcnn_cal_s0
+[2026-12-19 14:15:16] ── kstate_k8_ens0_lcnn_ref_s0_rnd: done already (results/glueball/best_glueball_lcnn_ref_sm0-2-4-6_k8_rnd0_test_obars.pt)
+[2026-12-19 14:15:16] ── kstate_k8_ens0_lcnn_ref_s0 → logs/kstate_k8_ens0_lcnn_ref_s0.log
+[2026-12-19 21:31:43]    OK  kstate_k8_ens0_lcnn_ref_s0
+[2026-12-19 21:31:46] ── kstate_k8_ens0_gelt_s0_rnd: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_k8_rnd0_test_obars.pt)
+[2026-12-19 21:31:46] ── kstate_k8_ens0_gelt_s0: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_k8_test_obars.pt)
+[2026-12-19 21:31:49] ── kstate_k8_ens0_gelt_pn_s1_rnd: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_pn_k8_rnd1_test_obars.pt)
+[2026-12-19 21:31:50] ── kstate_k8_ens0_gelt_pn_s1: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_pn_k8_init1_test_obars.pt)
+[2026-12-19 21:31:53] ── kstate_k8_ens0_lcnn_cal_s1_rnd → logs/kstate_k8_ens0_lcnn_cal_s1_rnd.log
+[2026-12-19 21:35:03]    OK  kstate_k8_ens0_lcnn_cal_s1_rnd
+[2026-12-19 21:35:03] ── kstate_k8_ens0_lcnn_cal_s1 → logs/kstate_k8_ens0_lcnn_cal_s1.log
+[2026-12-20 02:28:10]    OK  kstate_k8_ens0_lcnn_cal_s1
+[2026-12-20 02:28:14] ── kstate_k8_ens0_lcnn_ref_s1_rnd: done already (results/glueball/best_glueball_lcnn_ref_sm0-2-4-6_k8_rnd1_test_obars.pt)
+[2026-12-20 02:28:14] ── kstate_k8_ens0_lcnn_ref_s1 → logs/kstate_k8_ens0_lcnn_ref_s1.log
+[2026-12-20 05:31:59]    OK  kstate_k8_ens0_lcnn_ref_s1
+[2026-12-20 05:32:03] ── kstate_k8_ens0_gelt_pn_s2_rnd: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_pn_k8_rnd2_test_obars.pt)
+[2026-12-20 05:32:03] ── kstate_k8_ens0_gelt_pn_s2: done already (results/glueball/best_glueball_gelt_sm0-2-4-6_pn_k8_init2_test_obars.pt)
+[2026-12-20 05:32:06] ── kstate_k8_ens0_lcnn_cal_s2_rnd → logs/kstate_k8_ens0_lcnn_cal_s2_rnd.log
+[2026-12-20 05:35:16]    OK  kstate_k8_ens0_lcnn_cal_s2_rnd
+[2026-12-20 05:35:16] ── kstate_k8_ens0_lcnn_cal_s2 → logs/kstate_k8_ens0_lcnn_cal_s2.log
+[2026-12-20 10:05:48]    OK  kstate_k8_ens0_lcnn_cal_s2
+[2026-12-20 10:05:51] ── kstate_k8_ens0_lcnn_ref_s2_rnd: done already (results/glueball/best_glueball_lcnn_ref_sm0-2-4-6_k8_rnd2_test_obars.pt)
+[2026-12-20 10:05:51] ── kstate_k8_ens0_lcnn_ref_s2 → logs/kstate_k8_ens0_lcnn_ref_s2.log
+[2026-12-20 11:50:20]    OK  kstate_k8_ens0_lcnn_ref_s2
+[2026-12-20 11:50:20] readout → logs/kstate_compare_k8_ens0.log
+P14 stage 2 — K = 8, ensemble 0, 400 test configurations, block 10, 40 blocks
+run                                 ΣÊ(1)           Ê₀(1) cf   top-1    z_max  twin  verdict
+gelt_s0                   4.8541 ± 0.0416    0.3828 ± 0.0141   1.02%     4.39    ok  ok
+gelt_pn_s0                4.8848 ± 0.0410    0.3842 ± 0.0144   0.95%     4.56    ok  ok
+gelt_pn_s1                4.8994 ± 0.0427    0.3805 ± 0.0138   0.98%     4.72    ok  ok
+gelt_pn_s2                4.8758 ± 0.0472    0.3829 ± 0.0140   1.06%     4.78    ok  ok
+lcnn_cal_s0               4.8629 ± 0.0443    0.3798 ± 0.0142   0.97%     4.39    ok  ok
+lcnn_cal_s1               5.2224 ± 0.3061    0.4196 ± 0.0428  23.57%     42.8    ok  FAIL
+lcnn_cal_s2               4.9078 ± 0.0416    0.3816 ± 0.0135   0.93%     4.59    ok  ok
+lcnn_ref_s0               8.0073 ± 0.1003    0.4518 ± 0.0128   0.90%     4.66    ok  ok
+lcnn_ref_s1              14.7433 ± 0.4171    0.6287 ± 0.0228   1.00%     5.16    ok  ok
+lcnn_ref_s2              13.1474 ± 0.2325    0.5855 ± 0.0161   0.98%     7.27    ok  ok
+
+paired by init seed, Δ = GELT-2 − arm (negative: GELT-2 lower, better):
+   vs lcnn_cal  seed 0: ΔΣÊ(1) +0.0220 ± 0.0252 (+0.9σ)   ΔÊ₀(1) +0.0045 ± 0.0024 (+1.9σ)
+   vs lcnn_cal  seed 1: ΔΣÊ(1) -0.3230 ± 0.3053 (-1.1σ)   ΔÊ₀(1) -0.0391 ± 0.0383 (-1.0σ)
+   vs lcnn_cal  seed 2: ΔΣÊ(1) -0.0319 ± 0.0226 (-1.4σ)   ΔÊ₀(1) +0.0013 ± 0.0033 (+0.4σ)
+   vs lcnn_cal  combined: ΔΣÊ(1) -0.0088 ± 0.0168 (-0.5σ), ΔÊ₀(1) +0.0033 ± 0.0019 (+1.7σ), GELT-2 below in 2 of 3; failures 0 vs 1
+      READING vs lcnn_cal: R-G0   (one-sided Fisher on failures p = 0.500)
+   vs lcnn     : no paired seeds
+   vs lcnn_ref  seed 0: ΔΣÊ(1) -3.1225 ± 0.1010 (-30.9σ)   ΔÊ₀(1) -0.0676 ± 0.0078 (-8.7σ)
+   vs lcnn_ref  seed 1: ΔΣÊ(1) -9.8439 ± 0.4122 (-23.9σ)   ΔÊ₀(1) -0.2483 ± 0.0157 (-15.8σ)
+   vs lcnn_ref  seed 2: ΔΣÊ(1) -8.2716 ± 0.2228 (-37.1σ)   ΔÊ₀(1) -0.2025 ± 0.0155 (-13.1σ)
+   vs lcnn_ref  combined: ΔΣÊ(1) -4.2774 ± 0.0898 (-47.6σ), ΔÊ₀(1) -0.1197 ± 0.0063 (-18.9σ), GELT-2 below in 3 of 3; failures 0 vs 0
+      READING vs lcnn_ref: R-G1   (one-sided Fisher on failures p = 1.000)
+   vs gelt      seed 0: ΔΣÊ(1) +0.0307 ± 0.0254 (+1.2σ)   ΔÊ₀(1) +0.0014 ± 0.0028 (+0.5σ)
+   vs gelt      combined: ΔΣÊ(1) +0.0307 ± 0.0254 (+1.2σ), ΔÊ₀(1) +0.0014 ± 0.0028 (+0.5σ), GELT-2 below in 0 of 1; failures 0 vs 0
+      (attribution: the pre-norm against plain GELT — read as nothing)
+
+wrote results/glueball/kstate_compare_k8.pt, results/glueball/kstate_compare_k8.txt
+[2026-12-20 11:50:26] done.

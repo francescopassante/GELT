@@ -352,6 +352,15 @@ def _same_configs(a, b):
     return a.shape == b.shape and float((a - b).abs().max() / a.std()) < 1e-4
 
 
+def _net_key(meta):
+    """What a trained net and its untrained twin share; absent keys are the
+    defaults of the dumps that predate them. Calibration is left out: it
+    rescales the outputs, and every quantity here is a span invariant."""
+    return ((meta.get("arch") or "gelt"), meta.get("alpha_mode") or "softmax",
+            bool(meta.get("prenorm")), bool(meta.get("static_kernel")),
+            int(meta.get("init_seed") or 0))
+
+
 def test_split_sets(paths):
     """One sample per trained K-state dump: its cache, its K = 1 net, its twin."""
     sets = []
@@ -392,6 +401,10 @@ def test_split_sets(paths):
             if ("gelt_obars" in t and tm.get("random_init")
                     and int(tm.get("ensemble_seed") or 0) == seed
                     and tm.get("n_states") == meta["n_states"]
+                    # the twin of *this* net: same architecture, same GELT-2
+                    # options, same initialisation (P14 stage 2 puts several
+                    # arms and seeds at one K in one directory)
+                    and _net_key(tm) == _net_key(meta)
                     and list(tm["input_smear_levels"]) == list(meta["input_smear_levels"])
                     and _same_configs(t["Obar_basis"].double(), d["Obar_basis"].double())):
                 fams[f"learned:{os.path.basename(q).replace('_test_obars.pt', '')}"] = \

@@ -48,7 +48,7 @@ and are kept as they were.
 | L8′ | On its **own training loss** the 4-level net is behind the shape bases on the same four levels (ΔL = +0.021 ± 0.003 vs `shapes_sm`, +0.028 ± 0.003 vs `full`, three ensembles, classical arm cross-fitted) and adds nothing to them (−0.0003 ± 0.0004); the 7-level net ties `full` (−0.002 ± 0.004) and adds −0.004 ± 0.001 | ESTABLISHED (2026-11-12, offline) | §3.8 |
 | L8″ | The true ground-state overlap of the 4-level net is ≈ 0.88 (fit-free, 40k configurations), not the 0.93 a one-state fit on [2,7] reads: "A₀ saturates above ≈ 0.9" is the estimator, not the operators | ESTABLISHED for one net | §3.8 |
 | L8‴ | Distilling the 4-level net onto its own Euclidean future (§11 P11, ens2, lag 2, connected loss) moves it the right way and barely: ΔL = −0.0019 ± 0.0010 (−1.9σ), Δ cosh m_eff(0..3) all negative at ≤ 1.7σ, ≈ 4% of the ideal shift (+0.04 ± 0.05), ≈ 2% of the ≳ 0.50 shape-loss margin; the gap to `shapes_sm` goes +0.0236 → +0.0217 and the union with `full` stays null. Reading R-T0 (at its boundary). The Rayleigh loss is not what holds the net behind the shape bases: from the teacher's start, the exact Euclidean-evolution objective finds no materially purer operator in the same class. Run 1 (raw loss) was R-T0 at no power and is superseded | ESTABLISHED for one ensemble (2026-11-20; P11 closed) | §11 P11 |
-| L8⁗ | Training for K = 4 states (Ky Fan loss, §11 P13) gives a purer ground state than the K = 1 net, Ê₀(1) −0.0123 ± 0.0038 (−3.2σ, ≈ 8× the K = 1 seed spread; m_eff(1) unchanged), still behind `full` (+0.0194 ± 0.0058); levels 1–3 are all non-A1 (f_A1 ≤ 0.011), at Ê(1) 0.61–0.65 around `full`'s A1 level 1 (0.623), so the excited 0⁺⁺ (RS3) is not read. Under O_h they are the **2⁺⁺** (Eg, T2g, T2g; n_Eg + n_T2g = 2.854 ± 0.001 of 3, P-odd 0.09), level 0 A1g at 0.980 — after dropping 7 of 400 orbits on which the K = 4 net explodes (≈ 0.17% of configurations; the K = 1 nets never do) | ESTABLISHED for one training on ens0 (2026-11-20); next run `KF_K=8` | §11 P13 |
+| L8⁗ | Training for K = 4 states (Ky Fan loss, §11 P13) gives a purer ground state than the K = 1 net, Ê₀(1) −0.0123 ± 0.0038 (−3.2σ, ≈ 8× the K = 1 seed spread; m_eff(1) unchanged), still behind `full` (+0.0194 ± 0.0058); levels 1–3 are all non-A1 (f_A1 ≤ 0.011), at Ê(1) 0.61–0.65 around `full`'s A1 level 1 (0.623), so the excited 0⁺⁺ (RS3) is not read. Under O_h they are the **2⁺⁺** (Eg, T2g, T2g; n_Eg + n_T2g = 2.854 ± 0.001 of 3, P-odd 0.09), level 0 A1g at 0.980 — after dropping 7 of 400 orbits on which the K = 4 net explodes (≈ 0.17% of configurations; the K = 1 nets never do) | ESTABLISHED for one training on ens0 (2026-11-20); the K = 8 nets exist (P14 stage 2), their levels are not yet labelled | §11 P13 |
 | L9 | The advantage is learned, not architectural | ESTABLISHED (untrained nets below the GEVP at every input depth; decomposition sign flips) | §3.4 |
 | L10 | What was learned: ~80% of the out-of-span content is rectangular loops, ~2.5% of the norm² is outside every classical operator | ESTABLISHED (estimator-dependent between 55% and 80%) | §3.5 |
 | L10′ | …and that ~2.5% carries ΔA₀ = +0.021 ± 0.009 | **RETRACTED** (2026-10-21): a fitted-mass artifact (m_G − m_P = +0.010 ± 0.004); at a common reference mass removing it gives −0.011 ± 0.005 (35-op `full`), −0.008 ± 0.005 (`full21`) | §3.5 |
@@ -76,6 +76,7 @@ and are kept as they were.
 | L29 | 4D APE at α = 0.5, n steps ≡ Wilson flow at t = n·α/6 | ESTABLISHED (standing fact) | §7 |
 | L30 | Networks residual over the 28-operator classical vacuum ansatz remove ~60% of its error on the exact vacuum score (ε(full) 0.020 → 0.007; GELT, frozen-α and L-CNN alike) and reduce its error on exact relative weights on 6–7 of 8 ladders (median χ² ratio 0.29–0.76) | ESTABLISHED as an improvement at one seed, one ensemble; **not validated** by V5's rule on either family (`noise` config 1800 defeats every model; on `plane` config 1600 `full` is exact and the nets are not); stronger classical arm untried | §11 P12 |
 | L31 | At production statistics (one fresh 20 000-configuration chain, every completed 4-level net): **every K = 1 GELT operator is clean** (5 of 5, no outlier, z_max ≤ 5.5, all purer than the classical GEVP); **2 of our 3 L-CNN operators — both ens0 runs — are not usable without cuts** (11 catastrophic configurations each, |z| up to 1.6·10²⁶, one configuration holding 99.5–100% of C(0)); the authors' 4 are tail-clean but 3 of 4 are less pure than the classical GEVP. Pre-registered reading R-H1 (Fisher p = 0.32); §11 P7's criterion applied post hoc: GELT 0 of 5, L-CNNs 5 of 7, p = 0.027. Paired on the same configurations GELT is **slightly purer than our L-CNN in all 7 pairings** (ΔÊ(1) −0.001 … −0.006, 6 at ≥ 3σ; the size of the seed spread) | ESTABLISHED for one chain (the P7 count and the pairs reported, not adopted) | §11 P14 |
+| L32 | Asked for K = 8 states (Ky Fan, ens0, 3 seeds per arm), GELT with the pre-norm **ties our L-CNN** on the objective, ΔΣÊ(1) = −0.009 ± 0.017 (0.3% of 4.9) and on the ground state, ΔÊ₀(1) = +0.0033 ± 0.0019, with one tail failure of 3 on the L-CNN side and none on GELT's (p = 0.50); it is **far below the authors' L-CNN at its K = 1 settings** in 3 of 3 seeds, ΔΣÊ(1) = −3.1, −9.8, −8.3 | ESTABLISHED for one ensemble (2026-12-20); the cause of the authors' arm's gap is OPEN and its runs look under-trained (P10); whether the K = 8 GELT nets are tail-clean at production statistics is **untested** | §11 P14 |
 | — | Z₂ APE smearing at α = 0.5 is not gauge covariant and freezes after one step | ESTABLISHED **defect, unfixed** | §9 |
 
 ---
@@ -982,7 +983,10 @@ against L19′: where the optimum is linear (spectroscopy) or smooth (vacuum,
 loop regression) the two architectures reach the same function, and the
 difference can only show where training is the binding constraint — many
 outputs, heavy tails, production statistics. That is P14's route A and
-stage 2.
+stage 2. Both have been read: production statistics separate the two (L31),
+**many outputs do not** — at K = 8 our calibrated L-CNN reaches the same ΣÊ(1)
+to 0.3% (L32), so L19′ extends from the ground state to the eight-state span's
+objective.
 
 ---
 
@@ -1861,6 +1865,67 @@ lcnn_ref, gelt`; `kstate_compare.arm_of` labels calibrated non-reference runs
 `_cal`, and the dump meta now records `calibrate_c0`). The uncalibrated
 seed 0 is reported beside it. A run that never started is not one of P14's
 failures (a)–(c); it is reported as "could not start at A1's settings".
+
+*Stage 2 result (2026-12-19 → 20, V100; verbatim in
+`notes/raw/kstate_k8_ens0_readout_2026-12-20.txt`).* All ten trainings and their
+twins completed; no run is within 5% of its twin.
+
+| arm | ΣÊ(1), seeds 0, 1, 2 | Ê₀(1) cross-fitted | failures |
+|---|---|---|---|
+| GELT-2 (`gelt_pn`) | 4.885, 4.899, 4.876 | 0.384, 0.381, 0.383 | 0 of 3 (z_max ≤ 4.8) |
+| our L-CNN (`lcnn_cal`) | 4.863, **5.222**, 4.908 | 0.380, **0.420**, 0.382 | 1 of 3 (seed 1: top-1 23.6%, z 42.8) |
+| the authors' (`lcnn_ref`) | 8.007, 14.743, 13.147 | 0.452, 0.629, 0.586 | 0 of 3 (z_max ≤ 7.3) |
+| plain GELT (attribution) | 4.854 | 0.383 | 0 of 1 |
+
+- **Against our L-CNN: R-G0, a tie.** ΔΣÊ(1) = −0.0088 ± 0.0168 combined,
+  ΔÊ₀(1) = +0.0033 ± 0.0019 (+1.7σ, the L-CNN's side), and the two clean pairs
+  have opposite signs (+0.022, −0.032). By the reading the failure counts are
+  then the only comparison: 0 of 3 against 1 of 3, one-sided Fisher p = 0.50 —
+  the direction of L31, no evidence by itself. *The inverse-variance mean
+  carries almost nothing of the failed run*: its own outlier inflates its error
+  to 0.305, so seed 1 weighs 0.3%, and the mean without it is −0.0079 ± 0.0168.
+  "Tie" is a statement about the clean runs.
+- **Against the authors' L-CNN: R-G1**, below in 3 of 3 seeds, no more
+  failures. The licensed sentence is *"a clear advantage over the authors'
+  L-CNN at its K = 1 settings"*. Quote the three differences (−3.1, −9.8, −8.3),
+  **not** the combined −4.28 ± 0.09 (−47.6σ): that error is configuration noise
+  at fixed weights, seed 0 holds 79% of the weight, and the seeds spread by
+  3.5, some forty times it. Over seeds, −7.1 ± 2.0 (t = −3.5 on 2 degrees of
+  freedom).
+- **That gap is probably optimisation, not representation.** The three runs of
+  one identical arm took 7 h 16, 3 h 04 and 1 h 44: at most 60 epochs with
+  patience 10, so seed 2 stopped after ≲ 14 epochs, its best at ≲ 4 — *inferred
+  from the timestamps, to be checked in the training logs*. The rate and init
+  are the ones tuned at K = 1. P10 is still the experiment that decides; until
+  then this is trainability at fixed settings, as A2 was.
+- **P13's K-state GELT result replicates at K = 8, and the pre-norm buys
+  nothing visible**: plain GELT at seed 0 is level with GELT-2 (+0.031 ± 0.025
+  in ΣÊ(1)) and equally clean.
+- **What stage 2 did not test — the reason the pre-norm exists.** Route A's
+  GELT K = 4 failure was 5–6 configurations in 20 000. At that rate 400 test
+  configurations hold one with probability ≈ 0.10 — the K = 4 net itself is
+  clean on this split — so "0 of 3" is what a *failing* GELT net would show
+  here too, and so would the two clean L-CNN seeds. Whether the pre-norm cures
+  the K > 1 tail needs the K = 8 nets on route A's fresh chain.
+- **P7's sentence is not confirmed.** With Ê₀(1) against the 4-level GEVP on
+  this split (0.4427 cross-fitted, P13's readout): GELT-2 0 of 3; the L-CNNs at
+  most 4 of 6 (ours 1; the authors' 3, of which seed 0, +0.009, is not a
+  resolved difference), one-sided Fisher p ≥ 0.12. Same direction as route A's 0
+  of 5 vs 5 of 7, which stays post hoc.
+- **Not in the readout**: the uncalibrated L-CNN at seed 0, which the deviation
+  above promised to report (the driver passes only its own arms' dumps), and
+  the levels' labels. K = 8 was chosen so that the 0⁺⁺* could enter, and that —
+  P13's RS3 — is still unread.
+
+*Next, offline on the V100 (minutes, CPU):* (1) `python
+scripts/kstate_compare.py results/glueball/*_k8*_test_obars.pt
+--out=results/glueball/kstate_compare_k8_all` (adds the uncalibrated seed 0);
+(2) `python scripts/spectrum_readout.py results/glueball/*_k8*_test_obars.pt
+--out=results/glueball/spectrum_readout_k8` (RS1, RS3, RS4 for every net; its
+twin lookup matched on K alone and would have paired every arm with GELT's
+seed-0 twin — fixed 2026-12-21 to match architecture, options and seed); (3)
+the epoch counts in `logs/kstate_k8_ens0_*.log`. *Then, GPU:* the K = 8 nets on
+route A's chain, readings to be fixed before it runs.
 
 **Worth running only for completeness** (cheap, offline): the excited-state
 gate on the `deep` basis (`gevp_eigenvalues(..., truncate=True)`, second
