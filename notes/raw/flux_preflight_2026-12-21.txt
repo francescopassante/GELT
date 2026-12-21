@@ -1,0 +1,74 @@
+Flux-decoding pre-flight, 2026-12-21. CPU, runs of ~1 minute, exploratory scripts not kept
+(the generator and the arms were rewritten in gelt/flux.py and scripts/flux_decoding.py).
+
+== whole-configuration decoding, L16 R6, random-walk (rw) or shortest-path (sp) ribbons ==
+SU2 L16 R6 density 0.12 candidates 10.7 sites 30720 data 12s
+   nearest flux                 acc 0.178
+SU2 noise=rw flux count [32] (expected 32); candidates 10.7; partner accuracy: conv 0.498 (133588 par), attention 0.952 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.170   configurations fully decoded 0/60
+   static conv K=16            fluxes correctly paired 0.654   configurations fully decoded 3/60
+   attention (path-resolved)   fluxes correctly paired 0.988   configurations fully decoded 55/60
+Q8 L16 R6 density 0.12 candidates 10.6 sites 30720 data 12s
+   nearest flux                 acc 0.178
+Q8 noise=rw flux count [32] (expected 32); candidates 10.6; partner accuracy: conv 0.603 (133588 par), attention 0.728 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.157   configurations fully decoded 0/60
+   static conv K=16            fluxes correctly paired 0.762   configurations fully decoded 9/60
+   attention (path-resolved)   fluxes correctly paired 0.842   configurations fully decoded 17/60
+Z2 L16 R6 density 0.12 candidates 10.6 sites 30720 data 12s
+   nearest flux                 acc 0.178
+Z2 noise=rw flux count [32] (expected 32); candidates 10.6; partner accuracy: conv 0.358 (133588 par), attention 0.399 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.157   configurations fully decoded 0/60
+   static conv K=16            fluxes correctly paired 0.381   configurations fully decoded 0/60
+   attention (path-resolved)   fluxes correctly paired 0.419   configurations fully decoded 1/60
+SU2 L16 R6 density 0.12 candidates 10.7 sites 30720 data 8s
+   nearest flux                 acc 0.104
+SU2 noise=sp flux count [32] (expected 32); candidates 10.7; partner accuracy: conv 0.205 (133588 par), attention 0.963 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.096   configurations fully decoded 0/60
+   static conv K=16            fluxes correctly paired 0.307   configurations fully decoded 0/60
+   attention (path-resolved)   fluxes correctly paired 0.992   configurations fully decoded 56/60
+2I L16 R6 density 0.12 candidates 10.6 sites 30720 data 8s
+   nearest flux                 acc 0.177
+2I noise=rw flux count [32] (expected 32); candidates 10.6; partner accuracy: conv 0.504 (133588 par), attention 0.924 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.157   configurations fully decoded 0/60
+   static conv K=16            fluxes correctly paired 0.654   configurations fully decoded 1/60
+   attention (path-resolved)   fluxes correctly paired 0.970   configurations fully decoded 47/60
+-- wider static arm: 48 kernels (the label below still says 16), 2.25x the data
+SU2 L16 R6 density 0.12 candidates 10.7 sites 69120 data 19s
+   nearest flux                 acc 0.171
+SU2 noise=rw flux count [32] (expected 32); candidates 10.7; partner accuracy: conv 0.510 (421588 par), attention 0.958 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.170   configurations fully decoded 0/60
+   static conv K=16            fluxes correctly paired 0.670   configurations fully decoded 4/60
+   attention (path-resolved)   fluxes correctly paired 0.990   configurations fully decoded 56/60
+-- low density
+SU2 L16 R6 density 0.05 candidates 4.2 sites 11520 data 4s
+   nearest flux                 acc 0.438
+SU2 noise=rw flux count [12] (expected 12); candidates 4.2; partner accuracy: conv 0.730 (133588 par), attention 0.992 (205 par)
+   MWPM, distance only         fluxes correctly paired 0.500   configurations fully decoded 8/60
+   static conv K=16            fluxes correctly paired 0.908   configurations fully decoded 44/60
+   attention (path-resolved)   fluxes correctly paired 1.000   configurations fully decoded 60/60
+
+== production script, CPU, fresh data (scripts/flux_decoding.py --smoke=1, 350-500 steps) ==
+TEST flux_SU2_attn_s0_n16 par 233 pairs 16: CE 0.038 top1 0.992 paired 0.998 decoded 0.983
+TEST flux_Z2_attn_s0_n16 par 233 pairs 16: CE 1.696 top1 0.369 paired 0.427 decoded 0.000
+TEST flux_SU2_blind_s0_n16 par 0 pairs 16: CE 1.537 top1 0.398 paired 0.470 decoded 0.000
+TEST flux_Z2_blind_s0_n16 par 0 pairs 16: CE 1.569 top1 0.365 paired 0.432 decoded 0.000
+TEST flux_2I_rule_s0_n16 par 0 pairs 16: CE 0.427 top1 0.843 paired 0.941 decoded 0.633
+TEST flux_SU2_rule_s0_n16 par 0 pairs 16: CE 0.411 top1 0.839 paired 0.933 decoded 0.633
+TEST flux_SU2_static_64_s0_n16 par 748648 pairs 16: CE 1.050 top1 0.627 paired 0.740 decoded 0.133
+
+== nothing pre-wired in the score, SU2, shortest-path ribbons, three initialisations ==
+   seed 0 acc 0.980 | seed 1 acc 0.981 | seed 2 acc 0.980 ; keys from another configuration 0.011-0.015
+
+== first attempt, too easy: L12, 6 pairs, R3, 2.6 candidates per ball, repo networks, 50 s of CPU ==
+   lcnn 8138 par, 599 steps, R2 0.899 | frozen 2018 par, 326 steps, 0.694 | gelt 2754 par, 123 steps, 0.448
+
+== hard regime, deep nets, far from converged ==
+   six axis convolutions, 27986 par, 144 steps: R2 0.161 ; two-block attention, 5442 par, 57 steps: 0.000
+
+== Dirac, rejected. FGMRES iterations to 1e-8 at m - m_crit = 0.1, 0.01, 0.001 ==
+   2D SU2 L24 beta4, block 4, d 4, same static filter of depth K in both arms
+     K=16  static decoder 15 17 18   attention 25 46 49
+     K=64  static decoder 27 35 36   attention 20 26 28
+   4D quenched SU2 8^4, rank 640, three couplings (2.3, 2.4, 2.5; the parallel output was not labelled)
+     static, smeared links 19 22 22 | 19 22 22 | 25 32 33
+     attention             23 27 28 | 24 27 28 | 26 30 31
