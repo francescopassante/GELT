@@ -1,0 +1,153 @@
+Verbatim output of the probes in notes/raw/attention_edge_probes/ (laptop CPU, 2026-12-22). Read with notes/attention_edge_search.md.
+
+== A1 smearing, t1.py (first look: 4 test configurations) ==
+2.4 mean thin {'one_minus': 0.3677785396575928, 'minP': -0.9334912300109863, 'q001': -0.6653345823287964, 'frac_half': 0.258270263671875}
+2.4 mean hyp {'one_minus': 0.04654, 'minP': -0.35507, 'q001': 0.64242, 'frac_half': 0.00043} [0.75, 0.6, 0.3] [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]] 0.1
+2.4 mean static {'one_minus': 0.04336, 'minP': -0.41682, 'q001': 0.61195, 'frac_half': 0.00046} [0.71, 0.54, 0.32] [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]] 3.1
+2.4 mean gate1 {'one_minus': 0.04303, 'minP': -0.31755, 'q001': 0.65373, 'frac_half': 0.00036} [0.75, 0.6, 0.37] [[-0.0, 0.2, -0.1, -0.1, 0.0, 0.0], [-0.0, 0.1, -0.1, -0.1, 0.0, 0.0], [0.1, 0.2, -0.3, 0.2, 0.0, 0.0]] 2.8
+2.4 mean gate2 {'one_minus': 0.04315, 'minP': -0.34774, 'q001': 0.65215, 'frac_half': 0.00037} [0.75, 0.6, 0.35] [[0.1, 0.2, -0.1, -0.0, -0.0, -0.0], [0.0, 0.1, -0.1, -0.0, -0.1, -0.0], [0.3, 0.2, -0.2, 0.3, -0.1, -0.0]] 2.9
+2.4 mean attn {'one_minus': 0.04299, 'minP': -0.2898, 'q001': 0.65913, 'frac_half': 0.00034} [0.74, 0.59, 0.36] [[-0.1, 0.1, -0.1, -0.2, 0.0, 0.0], [-0.1, 0.0, -0.1, -0.2, 0.0, 0.0], [-0.0, 0.0, -0.3, -0.0, 0.0, 0.0]] 2.8
+2.4 min thin {'one_minus': 0.3677785396575928, 'minP': -0.9334912300109863, 'q001': -0.6653345823287964, 'frac_half': 0.258270263671875}
+2.4 min hyp {'one_minus': 0.04654, 'minP': -0.35507, 'q001': 0.64242, 'frac_half': 0.00043} [0.75, 0.6, 0.3] [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]] 0.1
+2.4 min static {'one_minus': 0.0476, 'minP': -0.4334, 'q001': 0.60387, 'frac_half': 0.0005} [0.77, 0.5, 0.24] [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]] 3.1
+2.4 min gate1 {'one_minus': 0.0973, 'minP': 0.08428, 'q001': 0.56026, 'frac_half': 0.00056} [0.7, 0.55, 0.27] [[-0.5, 0.1, -0.5, -0.5, 0.0, 0.0], [-0.2, 0.4, 0.5, -0.3, 0.0, 0.0], [0.5, 0.1, 0.5, 0.0, 0.0, 0.0]] 2.7
+2.4 min gate2 {'one_minus': 0.07024, 'minP': 0.12555, 'q001': 0.59262, 'frac_half': 0.00038} [0.63, 0.55, 0.26] [[-0.8, -0.0, -0.5, -1.1, 0.5, 0.4], [-0.2, 0.2, 0.4, -0.2, -0.1, -0.1], [0.4, 0.2, 0.5, 0.0, 0.7, 0.1]] 2.9
+2.4 min attn {'one_minus': 0.04723, 'minP': 0.23358, 'q001': 0.63766, 'frac_half': 0.00031} [0.67, 0.56, 0.27] [[-1.1, -0.5, -0.2, -1.3, 0.0, 0.0], [-0.5, 0.2, 0.1, -0.6, 0.0, 0.0], [0.2, 0.0, 0.5, -0.0, 0.0, 0.0]] 2.8
+
+== A2 smearing on HYP's own criterion, t2.py (8 independent 8^4 test configurations) ==
+2.3 0 HYP    {'minP': -0.607, 'err': 0.095, 'mean1mP': 0.0611, 'n_lt_half': 64.1, 'n_lt_0': 8.5}
+2.3 0 static {'minP': -0.627, 'err': 0.066, 'mean1mP': 0.0827, 'n_lt_half': 89.4, 'n_lt_0': 8.5} paired-HYP -0.020+-0.058 7s
+2.3 0 gate1  {'minP': -0.335, 'err': 0.108, 'mean1mP': 0.1978, 'n_lt_half': 145.5, 'n_lt_0': 1.5} paired-HYP +0.272+-0.127 7s
+2.3 0 gate2  {'minP': -0.051, 'err': 0.124, 'mean1mP': 0.1062, 'n_lt_half': 65.8, 'n_lt_0': 0.75} paired-HYP +0.555+-0.104 7s
+2.3 0 attn   {'minP': 0.004, 'err': 0.111, 'mean1mP': 0.1295, 'n_lt_half': 51.5, 'n_lt_0': 0.38} paired-HYP +0.611+-0.121 7s
+2.4 0 HYP    {'minP': -0.426, 'err': 0.087, 'mean1mP': 0.0472, 'n_lt_half': 11.4, 'n_lt_0': 2.5}
+2.4 0 static {'minP': -0.323, 'err': 0.094, 'mean1mP': 0.0609, 'n_lt_half': 11.0, 'n_lt_0': 2.38} paired-HYP +0.103+-0.077 7s
+2.4 0 gate1  {'minP': -0.059, 'err': 0.157, 'mean1mP': 0.0511, 'n_lt_half': 8.0, 'n_lt_0': 0.88} paired-HYP +0.366+-0.081 7s
+2.4 0 gate2  {'minP': -0.06, 'err': 0.147, 'mean1mP': 0.0463, 'n_lt_half': 7.5, 'n_lt_0': 1.12} paired-HYP +0.365+-0.083 7s
+2.4 0 attn   {'minP': 0.022, 'err': 0.148, 'mean1mP': 0.0472, 'n_lt_half': 6.6, 'n_lt_0': 0.88} paired-HYP +0.448+-0.078 7s
+2.4 1 HYP    {'minP': -0.426, 'err': 0.087, 'mean1mP': 0.0472, 'n_lt_half': 11.4, 'n_lt_0': 2.5}
+2.4 1 static {'minP': -0.33, 'err': 0.097, 'mean1mP': 0.0577, 'n_lt_half': 11.2, 'n_lt_0': 2.38} paired-HYP +0.095+-0.075 7s
+2.4 1 gate1  {'minP': -0.111, 'err': 0.122, 'mean1mP': 0.0865, 'n_lt_half': 9.4, 'n_lt_0': 1.0} paired-HYP +0.315+-0.111 7s
+2.4 1 gate2  {'minP': 0.08, 'err': 0.117, 'mean1mP': 0.0483, 'n_lt_half': 9.0, 'n_lt_0': 0.5} paired-HYP +0.506+-0.101 7s
+2.4 1 attn   {'minP': 0.328, 'err': 0.046, 'mean1mP': 0.0548, 'n_lt_half': 6.8, 'n_lt_0': 0.0} paired-HYP +0.754+-0.062 7s
+2.5 0 HYP    {'minP': 0.427, 'err': 0.05, 'mean1mP': 0.0397, 'n_lt_half': 2.0, 'n_lt_0': 0.0}
+2.5 0 static {'minP': 0.474, 'err': 0.052, 'mean1mP': 0.0407, 'n_lt_half': 1.5, 'n_lt_0': 0.0} paired-HYP +0.048+-0.010 7s
+2.5 0 gate1  {'minP': 0.473, 'err': 0.049, 'mean1mP': 0.0475, 'n_lt_half': 0.8, 'n_lt_0': 0.0} paired-HYP +0.047+-0.036 7s
+2.5 0 gate2  {'minP': 0.499, 'err': 0.044, 'mean1mP': 0.0465, 'n_lt_half': 0.6, 'n_lt_0': 0.0} paired-HYP +0.072+-0.036 7s
+2.5 0 attn   {'minP': 0.484, 'err': 0.062, 'mean1mP': 0.0408, 'n_lt_half': 1.2, 'n_lt_0': 0.0} paired-HYP +0.058+-0.067 7s
+
+== A3 lowest |lambda| of H_W on those links, hw.py, M0 = 1.6 ==
+2.3 attn 0 M0 1.6 lam_min per cfg [0.009 0.021 0.047 0.012 0.009 0.033 0.114 0.01 ] mean 0.032 n(|lam|<0.1)/cfg 2.25 23s
+2.3 gate2 0 M0 1.6 lam_min per cfg [0.003 0.038 0.035 0.028 0.002 0.023 0.122 0.027] mean 0.035 n(|lam|<0.1)/cfg 2.38 23s
+2.3 hyp 0 M0 1.6 lam_min per cfg [0.004 0.068 0.016 0.028 0.181 0.085 0.057 0.037] mean 0.059 n(|lam|<0.1)/cfg 2.0 21s
+2.3 static 0 M0 1.6 lam_min per cfg [0.001 0.02  0.012 0.013 0.216 0.025 0.023 0.046] mean 0.044 n(|lam|<0.1)/cfg 1.88 20s
+2.4 attn 1 M0 1.6 lam_min per cfg [0.113 0.182 0.262 0.131 0.104 0.035 0.075 0.486] mean 0.173 n(|lam|<0.1)/cfg 0.25 22s
+2.4 gate2 1 M0 1.6 lam_min per cfg [0.046 0.214 0.263 0.085 0.069 0.035 0.065 0.495] mean 0.159 n(|lam|<0.1)/cfg 0.75 23s
+2.4 hyp 1 M0 1.6 lam_min per cfg [0.082 0.143 0.303 0.151 0.007 0.083 0.038 0.426] mean 0.154 n(|lam|<0.1)/cfg 0.88 22s
+2.4 static 1 M0 1.6 lam_min per cfg [0.136 0.125 0.368 0.184 0.029 0.116 0.021 0.477] mean 0.182 n(|lam|<0.1)/cfg 0.62 23s
+
+== A4 smearing trained on the mean plaquette, rough fields, t3.py ==
+1.6 thin 0.612 HYP 0.2129 static 0.1992 gate2 0.1931 attn 0.1933 attn/static-1 = -3.0% gate2/static-1 = -3.1%
+2.0 thin 0.5 HYP 0.1317 static 0.1266 gate2 0.1235 attn 0.1235 attn/static-1 = -2.4% gate2/static-1 = -2.4%
+2.2 thin 0.429 HYP 0.0809 static 0.0774 gate2 0.0761 attn 0.0760 attn/static-1 = -1.7% gate2/static-1 = -1.7%
+
+== A5 smearing trained directly on the low spectrum of H_W, t4.py (training batch, 10 configurations of 6^4) ==
+attn 2.3 steps 113 phi first10 0.562 last10 0.468 [0.84, 0.73, 0.41] [[0.4, -0.2, -0.2, -1.1, 0.0, 0.0], [-0.1, 0.6, -0.6, 0.1, 0.0, 0.0], [-0.7, -0.8, -0.1, 0.8, 0.0, 0.0]]
+gate2 2.3 steps 114 phi first10 0.574 last10 0.401 [0.84, 0.73, 0.38] [[-0.1, -0.1, -0.4, -0.6, 0.5, -0.3], [0.5, 0.7, -0.7, 0.5, -0.3, -0.2], [-0.3, -0.5, -0.0, 1.0, -0.7, 1.1]]
+static 2.3 steps 117 phi first10 0.566 last10 0.464 [0.81, 0.8, 0.55] [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]
+
+== B double-trace operators, dt.py ==
+HS 40000 skewness of the net, cubed-mean -0.0923716257328667 kurt 0.009447064607082556
+  net                        L -0.58621(0.00096)  E(1) 0.37567(0.00115)
+  net+net^2                  L -0.58638(0.00096)  E(1) 0.37549(0.00115)
+  net+net^2+net^3            L -0.58636(0.00098)  E(1) 0.37554(0.00118)
+  classical4                 L -0.54723(0.00089)  E(1) 0.43056(0.00118)
+  classical4+e0^2            L -0.54830(0.00090)  E(1) 0.42914(0.00119)
+  classical4 U net           L -0.58656(0.00096)  E(1) 0.37489(0.00115)
+  classical4 U net + net^2   L -0.58673(0.00097)  E(1) 0.37472(0.00115)
+  dL net^2 on net                 -0.00017 +- 0.00010
+  dL net^2,^3 on net              -0.00015 +- 0.00012
+  dL e0^2 on classical4           -0.00107 +- 0.00013
+  dL net^2 on classical4 U net    -0.00017 +- 0.00011
+run5 dL e0^2 on full 0.001 +- 0.00387
+ens1 dL e0^2 on full -0.00075 +- 0.00253
+ens2 dL e0^2 on full -0.00042 +- 0.00113
+combined (tensor([-0.0004], dtype=torch.float64), tensor([0.0010], dtype=torch.float64))
+
+== C K = 4 span and 7 levels together, comb.py (run5) ==
+k4 torch.Size([4, 400, 24]) full torch.Size([35, 400, 24])
+net4 K=1             L -0.5713(0.0111) E0(1) 0.3921 | vs full: dL +0.0222 +- 0.0057   dE0(1) +0.0322 +- 0.0070
+3 seeds of net4      L -0.5722(0.0130) E0(1) 0.3898 | vs full: dL +0.0213 +- 0.0070   dE0(1) +0.0299 +- 0.0082
+net4 K=4 span        L -0.5767(0.0136) E0(1) 0.3822 | vs full: dL +0.0169 +- 0.0088   dE0(1) +0.0223 +- 0.0118
+net7 K=1             L -0.5930(0.0116) E0(1) 0.3601 | vs full: dL +0.0006 +- 0.0050   dE0(1) +0.0002 +- 0.0064
+net7 + K4 span       L -0.5920(0.0122) E0(1) 0.3615 | vs full: dL +0.0015 +- 0.0060   dE0(1) +0.0016 +- 0.0083
+full (35)            L -0.5936(0.0120) E0(1) 0.3599 | vs full: dL +0.0000 +- 0.0000   dE0(1) +0.0000 +- 0.0000
+full + K4            L -0.5926(0.0124) E0(1) 0.3605 | vs full: dL +0.0009 +- 0.0041   dE0(1) +0.0006 +- 0.0057
+full + net7          L -0.5962(0.0119) E0(1) 0.3554 | vs full: dL -0.0026 +- 0.0022   dE0(1) -0.0045 +- 0.0025
+full + net7 + K4     L -0.5947(0.0124) E0(1) 0.3575 | vs full: dL -0.0011 +- 0.0042   dE0(1) -0.0024 +- 0.0060
+full + L-CNN         L -0.5947(0.0118) E0(1) 0.3587 | vs full: dL -0.0011 +- 0.0007   dE0(1) -0.0012 +- 0.0009
+full + net4          L -0.5943(0.0119) E0(1) 0.3590 | vs full: dL -0.0007 +- 0.0007   dE0(1) -0.0009 +- 0.0008
+
+== D1 transitions of discrete gauge theories in 3D, dg.py ==
+Z2 0.7 plaq cold 0.789 hot 0.803 flux density cold 0.106 hot 0.098
+Z2 0.745 plaq cold 0.918 hot 0.889 flux density cold 0.041 hot 0.056
+Z2 0.7614 plaq cold 0.942 hot 0.901 flux density cold 0.029 hot 0.050
+Z2 0.78 plaq cold 0.971 hot 0.922 flux density cold 0.015 hot 0.039
+Q8 1.6 plaq cold 0.475 hot 0.485 flux density cold 0.512 hot 0.503
+Q8 1.8 plaq cold 0.819 hot 0.609 flux density cold 0.178 hot 0.383
+Q8 2.0 plaq cold 0.992 hot 0.943 flux density cold 0.008 hot 0.057
+Q8 2.2 plaq cold 0.997 hot 0.970 flux density cold 0.003 hot 0.030
+Q8 2.4 plaq cold 0.999 hot 0.978 flux density cold 0.001 hot 0.022
+2T 2.4 plaq cold 0.554 hot 0.545 flux density cold 0.716 hot 0.723
+2T 2.8 plaq cold 0.630 hot 0.625 flux density cold 0.630 hot 0.641
+2T 3.2 plaq cold 0.723 hot 0.712 flux density cold 0.504 hot 0.517
+2T 3.6 plaq cold 0.975 hot 0.876 flux density cold 0.050 hot 0.238
+2I 4.0 plaq cold 0.727 hot 0.725 flux density cold 0.869 hot 0.873
+2I 5.0 plaq cold 0.791 hot 0.788 flux density cold 0.803 hot 0.805
+2I 6.0 plaq cold 0.824 hot 0.830 flux density cold 0.748 hot 0.730
+2I 7.0 plaq cold 0.857 hot 0.857 flux density cold 0.662 hot 0.661
+2I 8.0 plaq cold 0.882 hot 0.880 flux density cold 0.571 hot 0.581
+
+== D2 label matching between fluxes against distance, pr.py ==
+2I 9.0 density 0.457 r1 g=1.04 match 0.13 (chance 0.07) | r2 g=1.02 match 0.09 (chance 0.08) | r3 g=0.99 match 0.08 (chance 0.09) | r4 g=0.99 match 0.07 (chance 0.08) | r5 g=1.01 match 0.08 (chance 0.07) | r6 g=1.00 match 0.07 (chance 0.08)
+2T 3.3 density 0.483 r1 g=1.01 match 0.12 (chance 0.11) | r2 g=1.00 match 0.11 (chance 0.11) | r3 g=0.99 match 0.10 (chance 0.11) | r4 g=1.01 match 0.11 (chance 0.11) | r5 g=1.01 match 0.11 (chance 0.11) | r6 g=1.00 match 0.11 (chance 0.11)
+2T 3.4 density 0.438 r1 g=1.04 match 0.13 (chance 0.11) | r2 g=1.00 match 0.11 (chance 0.11) | r3 g=1.01 match 0.11 (chance 0.11) | r4 g=1.01 match 0.11 (chance 0.10) | r5 g=1.00 match 0.10 (chance 0.10) | r6 g=1.00 match 0.11 (chance 0.11)
+2T 3.5 density 0.087 r1 g=3.00 match 0.49 (chance 0.14) | r2 g=1.53 match 0.14 (chance 0.13) | r3 g=1.25 match 0.15 (chance 0.13) | r4 g=1.28 match 0.08 (chance 0.11) | r5 g=1.20 match 0.11 (chance 0.13) | r6 g=1.08 match 0.06 (chance 0.11)
+Q8 1.8 density 0.185 r1 g=1.99 match 0.20 (chance 0.18) | r2 g=1.74 match 0.17 (chance 0.18) | r3 g=1.69 match 0.16 (chance 0.16) | r4 g=1.65 match 0.15 (chance 0.15) | r5 g=1.62 match 0.15 (chance 0.19) | r6 g=1.57 match 0.15 (chance 0.13)
+Q8 1.85 density 0.028 r1 g=8.67 match 0.69 (chance 0.20) | r2 g=2.25 match 0.36 (chance 0.18) | r3 g=1.33 match 0.00 (chance 0.25) | r4 g=1.22 match 0.33 (chance 0.12) | r5 g=0.82 match 0.12 (chance 0.56) | r6 g=1.02 match 0.20 (chance 0.10)
+Z2 0.75 density 0.035 r1 g=4.10 match 1.00 (chance 1.00) | r2 g=1.78 match 1.00 (chance 1.00) | r3 g=0.75 match 1.00 (chance 1.00) | r4 g=1.03 match 1.00 (chance 1.00) | r5 g=0.96 match 1.00 (chance 1.00) | r6 g=0.96 match 1.00 (chance 1.00)
+Z2 0.7614 density 0.025 r1 g=6.65 match 1.00 (chance 1.00) | r2 g=2.30 match 1.00 (chance 1.00) | r3 g=1.02 match 1.00 (chance 1.00) | r4 g=0.77 match 1.00 (chance 1.00) | r5 g=0.64 match 1.00 (chance 1.00) | r6 g=0.51 match 1.00 (chance 1.00)
+
+== E1 light-quark determinant, repo classes, det_net.py (GELT under-trained at 200 steps) ==
+4.0_-0.1 gelt        s0 par 6287 lr 0.005 steps 200 46s | site R2 0.368 | sd resid: net 0.814 loops 0.721 loops+net 0.672 | ESS net 0.57 loops 0.65 loops+net 0.65
+4.0_-0.1 lcnn        s0 par 12945 lr 0.003 steps 700 33s | site R2 0.924 | sd resid: net 0.510 loops 0.721 loops+net 0.493 | ESS net 0.79 loops 0.65 loops+net 0.79
+
+== E2 same, qnet.py, 150 steps at lr 5e-3 (misleading: the rate, see E3) ==
+4.0_-0.1 attn        C16 s0 par  7897 lr 0.005 150st 41s | site R2 test 0.3658 train 0.3821 | resid net 0.777 loops 0.721 both 0.660 | ESS net 0.59 loops 0.65 both 0.66
+4.0_-0.1 axis        C8 s0 par  3249 lr 0.005 150st 13s | site R2 test 0.6964 train 0.6991 | resid net 0.694 loops 0.721 both 0.617 | ESS net 0.65 loops 0.65 both 0.70
+4.0_-0.1 hybrid      C8 s0 par  5385 lr 0.005 150st 31s | site R2 test 0.5036 train 0.5155 | resid net 0.779 loops 0.721 both 0.638 | ESS net 0.60 loops 0.65 both 0.69
+4.0_-0.1 static      C8 s0 par  6321 lr 0.005 150st 13s | site R2 test 0.7407 train 0.7475 | resid net 0.627 loops 0.721 both 0.588 | ESS net 0.70 loops 0.65 both 0.73
+
+== E3 same, rate sweep, 300 steps, m0 = -0.1 ==
+4.0_-0.1 attn        C12 s0 par  5153 lr 0.005 300st 48s | site R2 test 0.5239 train 0.5391 | resid net 0.717 loops 0.721 both 0.649 | ESS net 0.66 loops 0.65 both 0.70
+4.0_-0.1 attn        C12 s0 par  5153 lr 0.015 300st 48s | site R2 test 0.8507 train 0.8583 | resid net 0.605 loops 0.721 both 0.578 | ESS net 0.74 loops 0.65 both 0.76
+4.0_-0.1 attn_frozen C12 s0 par  5153 lr 0.015 300st 24s | site R2 test 0.8193 train 0.8261 | resid net 0.646 loops 0.721 both 0.612 | ESS net 0.71 loops 0.65 both 0.73
+4.0_-0.1 static      C8 s1 par  6321 lr 0.005 300st 17s | site R2 test 0.8630 train 0.8667 | resid net 0.572 loops 0.721 both 0.534 | ESS net 0.75 loops 0.65 both 0.79
+4.0_-0.1 attn        C12 s0 par  5153 lr 0.04 300st 50s | site R2 test 0.8289 train 0.8385 | resid net 0.602 loops 0.721 both 0.580 | ESS net 0.74 loops 0.65 both 0.76
+4.0_-0.1 hybrid      C8 s0 par  5385 lr 0.015 300st 44s | site R2 test 0.8892 train 0.8954 | resid net 0.536 loops 0.721 both 0.516 | ESS net 0.78 loops 0.65 both 0.79
+4.0_-0.1 static      C8 s0 par  6321 lr 0.015 300st 17s | site R2 test 0.9084 train 0.9124 | resid net 0.500 loops 0.721 both 0.487 | ESS net 0.81 loops 0.65 both 0.80
+4.0_-0.1 static      C8 s0 par  6321 lr 0.04 300st 17s | site R2 test 0.9069 train 0.9084 | resid net 0.488 loops 0.721 both 0.465 | ESS net 0.82 loops 0.65 both 0.82
+4.0_-0.1 axis        C8 s0 par  3249 lr 0.015 300st 16s | site R2 test 0.8819 train 0.8843 | resid net 0.541 loops 0.721 both 0.509 | ESS net 0.78 loops 0.65 both 0.79
+
+== E4 same, m0 = -0.2 (near critical) ==
+4.0_-0.2 attn        C12 s0 par  5153 lr 0.015 300st 54s | site R2 test 0.7413 train 0.7522 | resid net 1.583 loops 1.735 both 1.545 | ESS net 0.35 loops 0.25 both 0.36
+4.0_-0.2 attn        C12 s1 par  5153 lr 0.015 300st 53s | site R2 test 0.6984 train 0.7119 | resid net 1.574 loops 1.735 both 1.534 | ESS net 0.35 loops 0.25 both 0.35
+4.0_-0.2 hybrid      C8 s0 par  5385 lr 0.015 300st 47s | site R2 test 0.7654 train 0.7777 | resid net 1.464 loops 1.735 both 1.423 | ESS net 0.38 loops 0.25 both 0.34
+4.0_-0.2 static      C8 s0 par  6321 lr 0.015 300st 17s | site R2 test 0.8008 train 0.8162 | resid net 1.372 loops 1.735 both 1.355 | ESS net 0.38 loops 0.25 both 0.34
+4.0_-0.2 static      C8 s1 par  6321 lr 0.015 300st 18s | site R2 test 0.7683 train 0.7742 | resid net 1.448 loops 1.735 both 1.413 | ESS net 0.31 loops 0.25 both 0.25
+
+== E0 exact determinants and the loop baseline, det_data.py, beta 4.0, 1500 configurations ==
+plaq 0.6572916507720947 t 5.442771911621094
+beta 4.0 m0 0.1: |lam|min median 0.332  sd logdet 0.546  residual sd plaq 0.317  20 loops 0.177  ESS loops 0.97 21.5
+beta 4.0 m0 -0.1: |lam|min median 0.161  sd logdet 1.319  residual sd plaq 1.013  20 loops 0.721  ESS loops 0.65 37.5
+beta 4.0 m0 -0.2: |lam|min median 0.099  sd logdet 2.578  residual sd plaq 2.148  20 loops 1.735  ESS loops 0.25 53.4
