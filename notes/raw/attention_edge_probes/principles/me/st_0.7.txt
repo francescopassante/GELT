@@ -1,0 +1,5 @@
+test digest 34f52703dfdf 5s
+86s
+p 0.7 N 400: starts12 53.4±1.7 | all 72 48.0 (-5.4±0.6) | best of 72 by truth 44.5  [86s]
+   + 10 perturbed restarts 46.6 (-6.8±0.7 against starts12)  [94s]
+   + 40 perturbed restarts 43.2 (-10.3±0.8 against starts12)  [118s]

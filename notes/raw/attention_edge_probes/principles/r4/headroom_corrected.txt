@@ -1,0 +1,18 @@
+L 12 beta 2.0 m0 -0.15 N 12000 937s  sd logdet 0.775  <Q^2> 2.77
+L 12 beta 2.0 m0 0.05 N 12000 937s  sd logdet 0.336  <Q^2> 2.80
+Polyakov check, max |P0(x1+1)-P0(x1) - flux| mod 2pi: 1.8104910850524902e-06 3.141538225600513
+sd logdet 0.775
+  plaquettes                         R2 0.3922  residual sd 0.6046  (3 terms)
+  + sin pairs (previous formula)     R2 0.7021  residual sd 0.4233  (32 terms)
+  + holonomies                       R2 0.7088  residual sd 0.4184  (47 terms)
+  + holonomy x |Q|                   R2 0.7086  residual sd 0.4186  (51 terms)
+  + cos pairs                        R2 0.7215  residual sd 0.4092  (78 terms)
+Polyakov check, max |P0(x1+1)-P0(x1) - flux| mod 2pi: 1.778826117515564e-06 3.1415800149655055
+sd logdet 0.336
+  plaquettes                         R2 0.7764  residual sd 0.1588  (3 terms)
+  + sin pairs (previous formula)     R2 0.9395  residual sd 0.0826  (32 terms)
+  + holonomies                       R2 0.9413  residual sd 0.0814  (47 terms)
+  + holonomy x |Q|                   R2 0.9412  residual sd 0.0814  (51 terms)
+  + cos pairs                        R2 0.9590  residual sd 0.0680  (78 terms)
+
+[exited with code 0]

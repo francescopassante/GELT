@@ -1,0 +1,4 @@
+6x2 N=6 Z3 dim 224532 build 0s, fraction of basis with exact 3-groups 0.375
+ J 1.0 h 0.5: E_F -13.0292 E_B -14.6502 (E_F-E_B)/|E_F| 0.124 | weight in exact groups: fermions 0.580 bosons 0.518 | <string length> 9.58  [1s]
+ J 1.0 h 1.0: E_F -8.5335 E_B -10.0341 (E_F-E_B)/|E_F| 0.176 | weight in exact groups: fermions 0.741 bosons 0.668 | <string length> 8.40  [2s]
+ J 1.0 h 2.0: E_F -1.1565 E_B -2.2008 (E_F-E_B)/|E_F| 0.903 | weight in exact groups: fermions 0.922 bosons 0.876 | <string length> 6.53  [3s]

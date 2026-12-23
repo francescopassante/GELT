@@ -1,0 +1,2 @@
+sigma 0.05: cand 25.9 | triples right: positions(=best pairwise) 0.025  known law 1.000  fitted law 1.000 | configs decoded 0.00 1.00 1.00 | partner top1: pos 0.162 triple rule 0.929 blind-hop H=1 0.117 H=8 0.106 | ILP 63 ms [10s]
+sigma 0.1: cand 25.4 | triples right: positions(=best pairwise) 0.025  known law 0.970  fitted law 0.970 | configs decoded 0.00 0.88 0.88 | partner top1: pos 0.169 triple rule 0.730 blind-hop H=1 0.102 H=8 0.105 | ILP 74 ms [21s]

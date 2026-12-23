@@ -1,0 +1,38 @@
+4x3 reps 4200 full 287496 V=0.0
+U=2.0 E0=-23.06441 gap(sector)=3.755 <trions>=0.234 <pairs>=1.707
+   slater0  par    0 relerr 2.51e-02  dE/gap 0.154  infid 1.13e-01  it 0 0.0s
+   slater2  par   24 relerr 9.31e-04  dE/gap 0.006  infid 3.46e-03  it 16 0.1s
+   slater3  par  168 relerr 8.32e-04  dE/gap 0.005  infid 3.15e-03  it 22 0.1s
+   pf0      par   72 relerr 1.23e-02  dE/gap 0.075  infid 4.99e-02  it 0 2.2s*
+   pf2      par   96 relerr 1.50e-04  dE/gap 0.001  infid 3.98e-04  it 0 2.2s*
+   pf3      par  240 relerr 5.57e-05  dE/gap 0.000  infid 1.37e-04  it 0 2.2s*
+   tri0     par  288 relerr 6.37e-04  dE/gap 0.004  infid 1.97e-03  it 0 2.2s*
+   tri2     par  312 relerr 3.26e-05  dE/gap 0.000  infid 8.38e-05  it 0 2.2s*
+U=4.0 E0=-28.56808 gap(sector)=0.975 <trions>=1.160 <pairs>=4.143
+   slater0  par    0 relerr 1.43e-01  dE/gap 4.189  infid 7.73e-01  it 0 0.0s
+   slater2  par   24 relerr 7.61e-03  dE/gap 0.223  infid 7.28e-02  it 44 0.1s
+   slater3  par  168 relerr 7.02e-03  dE/gap 0.206  infid 6.37e-02  it 70 0.3s
+   pf0      par   72 relerr 9.42e-02  dE/gap 2.760  infid 5.70e-01  it 0 2.2s*
+   pf2      par   96 relerr 1.95e-03  dE/gap 0.057  infid 7.62e-03  it 0 2.2s*
+   pf3      par  240 relerr 1.65e-03  dE/gap 0.048  infid 6.64e-03  it 0 2.2s*
+   tri0     par  288 relerr 2.62e-03  dE/gap 0.077  infid 4.70e-02  it 0 2.2s*
+   tri2     par  312 relerr 6.72e-04  dE/gap 0.020  infid 1.76e-03  it 0 2.2s*
+U=6.0 E0=-38.51503 gap(sector)=0.285 <trions>=1.733 <pairs>=5.445
+   slater0  par    0 relerr 3.12e-01  dE/gap 42.267  infid 9.74e-01  it 0 0.0s
+   slater2  par   24 relerr 5.54e-03  dE/gap 0.750  infid 2.19e-01  it 57 0.1s
+   slater3  par  168 relerr 5.17e-03  dE/gap 0.700  infid 1.89e-01  it 139 0.6s
+   pf0      par   72 relerr 2.29e-01  dE/gap 31.029  infid 8.86e-01  it 0 2.2s*
+   pf2      par   96 relerr 1.48e-03  dE/gap 0.201  infid 2.36e-02  it 0 2.2s*
+   pf3      par  240 relerr 2.29e-03  dE/gap 0.310  infid 7.57e-02  it 0 2.2s*
+   tri0     par  288 relerr 1.26e-03  dE/gap 0.170  infid 7.51e-02  it 0 2.2s*
+   tri2     par  312 relerr 8.23e-04  dE/gap 0.111  infid 2.76e-03  it 0 2.2s*
+U=9.0 E0=-55.52456 gap(sector)=0.105 <trions>=1.902 <pairs>=5.802
+   slater0  par    0 relerr 4.69e-01  dE/gap 248.198  infid 9.94e-01  it 0 0.0s
+   slater2  par   24 relerr 2.24e-03  dE/gap 1.185  infid 2.79e-01  it 66 0.2s
+   slater3  par  168 relerr 1.89e-03  dE/gap 0.999  infid 2.62e-01  it 204 1.5s
+   pf0      par   72 relerr 3.51e-01  dE/gap 185.887  infid 9.52e-01  it 0 2.2s*
+   pf2      par   96 relerr 2.16e-03  dE/gap 1.142  infid 5.06e-01  it 0 2.2s*
+   pf3      par  240 relerr 2.45e-03  dE/gap 1.299  infid 7.78e-01  it 0 2.2s*
+   tri0     par  288 relerr 6.68e-04  dE/gap 0.353  infid 9.68e-02  it 0 2.2s*
+   tri2     par  312 relerr 7.30e-04  dE/gap 0.386  infid 8.60e-02  it 0 2.2s*
+total 47.67785024642944

@@ -1,0 +1,2 @@
+4x3 U=-4.0 V=4.0 E0=-39.20643
+seed 0 pair_attn    d=3 P=444 steps=15 relerr=1.46e-03 dE/gap=0.063 infid=8.23e-03 []

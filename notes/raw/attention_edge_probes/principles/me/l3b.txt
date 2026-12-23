@@ -1,0 +1,1 @@
+arity 3 Nc  16 attn2  par   79712 steps   581 loss 0.625 ACC 0.650

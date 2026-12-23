@@ -1,0 +1,5 @@
+4x3 U=5.0 V=0.0 E0=-33.23637
+seed 0 part_static  d=5 P=520 steps=40 relerr=1.57e-04 dE/gap=0.011 infid=2.43e-03 [(20, 0.0008), (40, 0.000157)]
+seed 0 part_attn    d=4 P=496 steps=40 relerr=9.46e-05 dE/gap=0.007 infid=2.42e-03 [(20, 0.000284), (40, 9.46e-05)]
+seed 0 pair_static  d=4 P=464 steps=40 relerr=8.19e-05 dE/gap=0.006 infid=1.66e-03 [(20, 0.000285), (40, 8.19e-05)]
+seed 0 pair_attn    d=3 P=444 steps=34 relerr=1.78e-04 dE/gap=0.012 infid=6.97e-03 [(20, 0.000328)]

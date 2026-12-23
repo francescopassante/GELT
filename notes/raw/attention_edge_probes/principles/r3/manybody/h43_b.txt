@@ -1,0 +1,9 @@
+4x3 reps 4200 full 287496 V=0.0
+U=5.0 E0=-33.23637 gap(sector)=0.479 <trions>=1.557 <pairs>=5.061
+   slater2  par   24 relerr 7.33e-03  dE/gap 0.509  infid 1.51e-01  it 30 0.1s
+   slater3  par  168 relerr 7.00e-03  dE/gap 0.486  infid 1.14e-01  it 96 0.5s
+   pf2      par   96 relerr 1.53e-03  dE/gap 0.106  infid 9.42e-03  it 600 12.0s*
+   pf3      par  240 relerr 1.40e-03  dE/gap 0.097  infid 6.21e-03  it 600 12.0s*
+   tri0     par  288 relerr 1.73e-03  dE/gap 0.120  infid 6.53e-02  it 476 4.6s
+   tri2     par  312 relerr 1.91e-04  dE/gap 0.013  infid 1.23e-03  it 600 12.0s*
+total 41.40068793296814

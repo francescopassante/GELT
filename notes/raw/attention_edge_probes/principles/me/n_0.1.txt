@@ -1,0 +1,3 @@
+sig 0.10 I(pair) = 8.15 bit (log2 Nc = 4.0)  BAYES acc 0.990
+arity 2 Nc  16 attn   par   72673 steps   596 loss 0.050 ACC 0.987
+arity 2 Nc  16 full   par  560641 steps   917 loss 0.480 ACC 0.759

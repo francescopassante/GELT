@@ -1,0 +1,4 @@
+6x2 N=4 Z2 dim 15840 build 0s, fraction of basis with exact 2-groups 0.694
+ J 1.0 h 0.5: E_F -8.6709 E_B -9.8717 (E_F-E_B)/|E_F| 0.138 | weight in exact groups: fermions 0.759 bosons 0.824 | <string length> 6.52  [0s]
+ J 1.0 h 1.0: E_F -5.7306 E_B -6.9937 (E_F-E_B)/|E_F| 0.220 | weight in exact groups: fermions 0.841 bosons 0.906 | <string length> 5.30  [0s]
+ J 1.0 h 2.0: E_F -1.2612 E_B -2.5954 (E_F-E_B)/|E_F| 1.058 | weight in exact groups: fermions 0.927 bosons 0.968 | <string length> 3.82  [0s]

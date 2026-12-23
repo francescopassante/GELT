@@ -1,0 +1,8 @@
+L=16 beta=12.0 n=296 t=48s lam0 0.491+-0.032  gaps [0.02138778 0.01504854 0.01192137]
+participation (spatial sites) median 72.2 of 256 = 0.282
+cos overlap of maps between configs 0.290
+Lanczos 10 steps: rel err lam0 0.076, captured mass/ideal in top 10% sites 0.648
+Lanczos 20 steps: rel err lam0 0.011, captured mass/ideal in top 10% sites 0.921
+Lanczos 40 steps: rel err lam0 0.000, captured mass/ideal in top 10% sites 0.995
+Lanczos 80 steps: rel err lam0 0.000, captured mass/ideal in top 10% sites 0.995
+Lanczos 120 steps: rel err lam0 0.000, captured mass/ideal in top 10% sites 0.995

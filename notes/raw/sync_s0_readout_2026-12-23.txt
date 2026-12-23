@@ -1,0 +1,48 @@
+S0 of the corrupted-links study (notes/attention_edge_search.md §8). V100, reported by the author 2026-12-23.
+Verdict of `sync_readings.py --scout=1`: "S0 FAILED: attention is not ahead of the tuned classical solver with equal starts. Closed."
+(the paired line that --scout=1 prints above the verdict was not copied). Below, `python scripts/sync_readings.py`, verbatim.
+
+== graph100: mean angle in degrees, all test configurations
+  p 0.6  static 84.0 [0.6ms]  irls 18.4 [3.3ms]  starts12 15.5 [5.6ms]  mc50 27.2 [25.5ms]  mc50_cold 11.4 [25.5ms]  mc200 10.1 [92.3ms]  mc200_cold 9.1 [92.4ms]  mc600 8.3 [270.3ms]  mc600_cold 8.2 [270.3ms]  truth 8.2 [266.8ms]  oracle 5.9 [0.6ms]
+  p 0.65  static 103.4 [0.6ms]  irls 37.2 [3.2ms]  starts12 32.6 [5.3ms]  mc50 47.8 [25.5ms]  mc50_cold 19.6 [25.3ms]  mc200 15.6 [114.9ms]  mc200_cold 12.7 [128.3ms]  mc600 13.2 [379.3ms]  mc600_cold 11.5 [378.6ms]  truth 11.3 [375.6ms]  oracle 6.6 [0.6ms]
+
+== graph40: mean angle in degrees, all test configurations
+  p 0.5  static 56.1 [0.2ms]  irls 6.3 [1.1ms]  starts12 5.9 [1.9ms]  mc50 12.1 [9.6ms]  mc50_cold 6.8 [9.6ms]  mc200 6.1 [34.9ms]  mc200_cold 6.0 [35.0ms]  mc600 5.5 [102.7ms]  mc600_cold 5.5 [102.5ms]  truth 5.5 [101.7ms]  oracle 4.8 [0.2ms]
+  p 0.6  static 82.7 [0.2ms]  irls 15.4 [1.0ms]  starts12 12.3 [1.8ms]  mc50 27.1 [9.5ms]  mc50_cold 11.1 [9.5ms]  mc200 9.8 [35.1ms]  mc200_cold 9.0 [35.0ms]  mc600 8.1 [102.8ms]  mc600_cold 8.1 [103.1ms]  truth 8.0 [101.8ms]  oracle 5.8 [0.2ms]
+  p 0.65  static 100.9 [0.2ms]  irls 31.6 [1.0ms]  starts12 24.8 [1.8ms]  mc50 49.4 [9.6ms]  mc50_cold 20.9 [9.5ms]  mc200 19.4 [35.1ms]  mc200_cold 13.9 [35.1ms]  mc600 14.1 [103.1ms]  mc600_cold 12.2 [103.3ms]  truth 11.4 [102.3ms]  oracle 6.6 [0.2ms]
+  p 0.7  static 122.3 [0.2ms]  irls 65.6 [1.1ms]  starts12 53.5 [1.8ms]  mc50 92.3 [9.6ms]  mc50_cold 48.0 [9.6ms]  mc200 70.4 [35.2ms]  mc200_cold 29.9 [35.2ms]  mc600 49.7 [103.4ms]  mc600_cold 22.9 [103.0ms]  truth 19.4 [101.8ms]  oracle 8.3 [0.2ms]
+  attn   lr 0.001 s0 par 44568 val 18.86  own/+irls p0.5 6.0/5.9  p0.6 12.5/12.4  p0.65 24.2/23.2  p0.7 53.1/49.8  last quarter +2.2% skipped 0 177 ms/step
+         transfer: graph100 p0.6 15.1  graph100 p0.65 30.1
+  attn   lr 0.003 s0 par 44568 val 18.15  own/+irls p0.5 5.9/5.9  p0.6 12.1/12.0  p0.65 23.5/22.6  p0.7 51.5/48.1  last quarter +3.6% skipped 0 174 ms/step
+         transfer: graph100 p0.6 14.4  graph100 p0.65 29.2
+  attn   lr 0.01 s0 par 44568 val 18.66  own/+irls p0.5 6.0/6.0  p0.6 12.6/12.3  p0.65 24.1/22.9  p0.7 52.5/48.9  last quarter +4.4% skipped 0 175 ms/step
+         transfer: graph100 p0.6 14.4  graph100 p0.65 29.0
+
+== torus3: mean angle in degrees, all test configurations
+  p 0.3  static 69.3 [0.2ms]  irls 17.0 [0.9ms]  starts12 15.6 [1.7ms]  mc50 37.4 [1.6ms]  mc50_cold 15.2 [1.6ms]  mc200 16.0 [3.4ms]  mc200_cold 13.5 [3.4ms]  mc600 12.5 [8.5ms]  mc600_cold 12.4 [8.5ms]  truth 12.2 [7.6ms]  oracle 8.3 [0.2ms]
+  p 0.35  static 86.0 [0.2ms]  irls 28.5 [0.9ms]  starts12 26.6 [1.7ms]  mc50 57.7 [1.6ms]  mc50_cold 23.9 [1.6ms]  mc200 30.2 [3.4ms]  mc200_cold 19.5 [3.5ms]  mc600 20.3 [8.5ms]  mc600_cold 17.3 [8.5ms]  truth 16.7 [7.6ms]  oracle 9.3 [0.2ms]
+  p 0.4  static 105.3 [0.2ms]  irls 53.7 [0.9ms]  starts12 52.4 [1.7ms]  mc50 90.0 [1.6ms]  mc50_cold 46.8 [1.6ms]  mc200 78.3 [3.5ms]  mc200_cold 37.7 [3.5ms]  mc600 88.3 [8.5ms]  mc600_cold 30.6 [8.5ms]  truth 23.9 [7.6ms]  oracle 11.0 [0.2ms]
+  p 0.45  static 128.1 [0.2ms]  irls 98.8 [0.9ms]  starts12 98.5 [1.7ms]  mc50 135.3 [1.6ms]  mc50_cold 98.1 [1.6ms]  mc200 148.1 [3.5ms]  mc200_cold 88.5 [3.5ms]  mc600 161.8 [8.5ms]  mc600_cold 75.1 [8.6ms]  truth 35.2 [7.6ms]  oracle 13.7 [0.2ms]
+
+== readings
+  not read: 23 runs missing, references for ['graph100', 'graph40', 'torus3']
+
+------------------------------------------------------------------------------------------------
+Post hoc check, laptop CPU, 2026-12-23 (principles/me/starts72.py): first 400 of the same 2000 graph40 test
+configurations. "all 72" = every start/kernel/schedule variant of the tuning grid, picked by the robust objective;
+then perturbed restarts (30% of the sites re-randomised, IRLS, kept if the objective rises). Told neither truth nor noise law.
+test digest 98c00ad3e56f 5s
+83s
+p 0.6 N 400: starts12 12.8±0.5 | all 72 11.7 (-1.1±0.2) | best of 72 by truth 10.7  [83s]
+   + 10 perturbed restarts 11.5 (-1.3±0.2 against starts12)  [91s]
+   + 40 perturbed restarts 11.0 (-1.8±0.3 against starts12)  [116s]
+test digest f8bd1e94f250 4s
+84s
+p 0.65 N 400: starts12 25.0±0.9 | all 72 21.9 (-3.1±0.4) | best of 72 by truth 20.1  [84s]
+   + 10 perturbed restarts 21.4 (-3.6±0.4 against starts12)  [92s]
+   + 40 perturbed restarts 20.6 (-4.3±0.4 against starts12)  [117s]
+test digest 34f52703dfdf 5s
+86s
+p 0.7 N 400: starts12 53.4±1.7 | all 72 48.0 (-5.4±0.6) | best of 72 by truth 44.5  [86s]
+   + 10 perturbed restarts 46.6 (-6.8±0.7 against starts12)  [94s]
+   + 40 perturbed restarts 43.2 (-10.3±0.8 against starts12)  [118s]

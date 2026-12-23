@@ -1,0 +1,5 @@
+arity 2 Nc   4 attn   par   72673 steps   610 loss 0.001 ACC 0.998
+arity 2 Nc   4 s8     par   79265 steps   688 loss 0.248 ACC 0.870
+arity 2 Nc   4 s32    par  110417 steps   665 loss 0.300 ACC 0.849
+arity 2 Nc   4 s128   par  235025 steps   615 loss 0.286 ACC 0.847
+arity 2 Nc   4 s512   par  733457 steps   455 loss 0.544 ACC 0.677

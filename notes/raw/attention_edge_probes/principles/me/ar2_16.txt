@@ -1,0 +1,3 @@
+arity 2 Nc  16 attn   par   72673 steps   774 loss 0.013 ACC 0.997
+arity 2 Nc  16 attn2  par   79712 steps   189 loss 0.103 ACC 0.970
+arity 2 Nc  16 s128   par  235025 steps   789 loss 0.650 ACC 0.598

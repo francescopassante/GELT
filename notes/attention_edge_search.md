@@ -2,6 +2,9 @@
 
 Written 2026-12-22, after flux decoding closed; second round the same day (§5–§7).
 
+**CLOSED 2026-12-23: S0 failed (§8).** Longer training did not open the last door.
+Why, and what is left to measure: `attention_edge_principles.md`.
+
 **Result: none found.** The nearest thing is recovering the frames of an SU(2)
 gauge field with corrupted links (§5): attention is far ahead of static weights
 used alone, but level with or behind the hand-written robust solver once that one
@@ -221,6 +224,36 @@ the same trained weights (14.45° both ways).
 
 Expectation: S0 fails, about three to one. It is worth the hour because it is the
 only place where the answer still depends on training length.
+
+**Result (2026-12-23, V100; verbatim in `notes/raw/sync_s0_readout_2026-12-23.txt`):
+S0 FAILED.** By the rule above the study is closed and `main` is not run. The table
+says more than the verdict. Attention (best rate 3e-3, followed by IRLS), mean angle on
+graph40, and the solvers; the last two rows are a post hoc check on 400 of the 2000 test
+graphs, given as the change against `starts12` on those same graphs:
+
+| | p = 0.60 | 0.65 | 0.70 | 100 sites, 0.60 / 0.65 |
+|---|---|---|---|---|
+| `starts12` | 12.3 | 24.8 | 53.5 | 15.5 / 32.6 |
+| attention | 12.0 (−0.3) | 22.6 (−2.2) | 48.1 (−5.4) | 14.4 / 29.2 |
+| Monte Carlo, 50 cold sweeps, noise law known | 11.1 | 20.9 | 48.0 | 11.4 / 19.6 |
+| information limit (chain from the truth) | 8.0 | 11.4 | 19.4 | 8.2 / 11.3 |
+| *all 72 IRLS variants instead of 12* | −1.1 ± 0.2 | −3.1 ± 0.4 | −5.4 ± 0.6 | |
+| *… plus 40 perturbed restarts* | −1.8 ± 0.3 | −4.3 ± 0.4 | −10.3 ± 0.8 | |
+
+- **Training length did matter**: at one minute attention was 1.8 and 4.2 behind
+  `starts12` (§5), now its means are ahead, more so where the problem is harder. The rule
+  fails at p = 0.60, where 0.3 is about 2σ (error scaled from §5; the paired line of
+  `--scout=1` was not copied).
+- **That lead is a weak benchmark, not an edge.** The tuned twelve leave out variants
+  that help. A classical solver that searches more, told neither the truth nor the noise
+  law, gains as much as attention with 72 variants and more with restarts. Not paired with
+  the network: 400 graphs against 2000. Not tested: cost at equal time (72 variants are
+  about six times `starts12`; the network's time is not printed), and restarts added to
+  the network's own solution.
+- Everything here is far from the information limit except long Monte Carlo. What is missing
+  is **global search**, not evidence; attention does not supply it.
+- Attention against static weights was not measured at length: `loops` and `lcnn` were not
+  run, and the `static` column is the spectral solver, not a network.
 
 **Not proposed.** §6 at L = 12: no net has passed the rule there yet, and nothing
 suggests attention over convolution.

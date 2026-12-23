@@ -1,0 +1,8 @@
+4x3 U=-4.0 V=4.0 E0=-39.20643
+seed 0 part_static  d=5 P=520 steps=150 relerr=1.44e-04 dE/gap=0.006 infid=4.11e-04 [(20, 0.000694), (40, 0.000241), (80, 0.000158), (120, 0.000147)]
+seed 0 part_attn    d=4 P=496 steps=52 relerr=5.50e-04 dE/gap=0.024 infid=2.08e-03 [(20, 0.00117), (40, 0.000609)]
+seed 0 pair_static  d=4 P=464 steps=46 relerr=7.21e-04 dE/gap=0.031 infid=5.73e-03 [(20, 0.00124), (40, 0.000749)]
+seed 0 pair_attn    d=3 P=444 steps=23 relerr=8.76e-04 dE/gap=0.038 infid=4.28e-03 [(20, 0.00098)]
+       54.42 real        67.87 user         1.40 sys
+           584138752  maximum resident set size
+           546407624  peak memory footprint

@@ -1,0 +1,6 @@
+fd check 0.026226388172290168 0.02622643026501088
+L=12 beta=2.0 m0=-0.15 n=21651 t=25 Q2=2.81 sd logdet 0.766
+CV R2 plaquettes 0.393733974218741 | + static pairs r<=2 0.6110878240870661 | + static pairs all r 0.7041345393463581 | +|Q|,Q^2 0.7084622935372094 | plaq+|Q|,Q2 0.5368306916729566
+response participation / 2V 0.6305066347972579
+cos overlap |resp| between configs 0.6304280469072323
+held-out R2 of the FULL response map from one static linear kernel on sin F: 0.4271144582689609

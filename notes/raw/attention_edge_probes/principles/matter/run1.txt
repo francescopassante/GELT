@@ -1,0 +1,5 @@
+chain [12.0, 4.0, 0.3] dim 990 E0 [-3.6696419  -3.45845893 -3.45845893]
+seed 0 attn    P=642 steps=58 relerr=9.299e-05 gap_err=1.62e-03 [(10, np.float64(0.05200772)), (20, np.float64(0.02899642)), (40, np.float64(0.00144368))]
+seed 0 frozen  P=696 steps=183 relerr=4.824e-10 gap_err=8.38e-09 [(10, np.float64(0.05769782)), (20, np.float64(0.05758634)), (40, np.float64(0.05712919)), (80, np.float64(0.00093933)), (160, np.float64(1e-08))]
+seed 0 conv    P=696 steps=177 relerr=2.524e-07 gap_err=4.39e-06 [(10, np.float64(0.05772904)), (20, np.float64(0.05759251)), (40, np.float64(0.05757831)), (80, np.float64(0.05388425)), (160, np.float64(2.04e-06))]
+seed 0 gconv   P=663 steps=133 relerr=3.210e-09 gap_err=5.58e-08 [(10, np.float64(0.05392998)), (20, np.float64(0.02965969)), (40, np.float64(0.00090357)), (80, np.float64(1.9e-06))]

@@ -1,0 +1,20 @@
+S_FP 14.3702 S_W(V) 36.375 second-start diff 1.78e-15 |g| 1.2e-08 nfev 21 t=5
+S_FP 11.8636 S_W(V) 31.019 second-start diff -7.11e-15 |g| 1.1e-08 nfev 61 t=8
+S_FP 14.2207 S_W(V) 35.098 second-start diff 6.93e-14 |g| 6.5e-09 nfev 21 t=14
+S_FP 12.3000 S_W(V) 32.749 second-start diff 0.00e+00 |g| 2.8e-09 nfev 45 t=17
+S_FP 11.2299 S_W(V) 29.085 second-start diff -7.11e-15 |g| 2.8e-09 nfev 56 t=22
+S_FP 13.7297 S_W(V) 34.327 second-start diff 1.24e-14 |g| 8.6e-09 nfev 21 t=25
+S_FP 12.4203 S_W(V) 32.088 second-start diff -4.26e-14 |g| 1.7e-09 nfev 63 t=31
+S_FP 12.8931 S_W(V) 33.538 second-start diff 1.24e-14 |g| 5.5e-09 nfev 51 t=35
+S_FP 13.0472 S_W(V) 33.586 second-start diff -6.22e-14 |g| 1.2e-08 nfev 21 t=40
+n 9 participation of response (links of 192 ): [14.06656855 13.92106723 15.06167183 13.49566362 13.40842469 14.52316197
+ 13.21371073 13.60304975 13.36614007]
+cos overlap between configs 0.9993556945593958
+fraction of response^2 explained by one fixed map 0.9993099846629231
+r 0 mean response 1.1678651659212966 config sd 0.022178949323520675
+r 1 mean response 0.26748325213192076 config sd 0.008587865487711758
+r 2 mean response 0.053171182431735374 config sd 0.0038942699874584363
+r 3 mean response 0.009387532214953002 config sd 0.0014707005970591542
+r 4 mean response 0.002003147160528934 config sd 0.00045107931891370546
+r 5 mean response 0.00046821821391306793 config sd 0.00011594994748982722
+r 6 mean response 0.00010538182424553174 config sd 2.93492116344196e-05

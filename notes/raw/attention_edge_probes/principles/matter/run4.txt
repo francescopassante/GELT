@@ -1,0 +1,14 @@
+J=0.0 h=0.05: E_F=-6.3671 E_boson=-6.6913 <links on>=5.25 weight with one partner per string=0.590  overlap there=0.3734 sign agreement=0.6552
+J=0.0 h=0.1: E_F=-5.8706 E_boson=-6.1777 <links on>=4.72 weight with one partner per string=0.709  overlap there=0.4144 sign agreement=0.6625
+J=0.0 h=0.2: E_F=-4.9898 E_boson=-5.2677 <links on>=4.16 weight with one partner per string=0.839  overlap there=0.4935 sign agreement=0.7065
+J=0.0 h=0.3: E_F=-4.1906 E_boson=-4.4543 <links on>=3.86 weight with one partner per string=0.901  overlap there=0.4974 sign agreement=0.7021
+J=0.0 h=0.5: E_F=-2.7316 E_boson=-2.9901 <links on>=3.47 weight with one partner per string=0.955  overlap there=0.5569 sign agreement=0.8001
+J=0.0 h=1.0: E_F=0.4307 E_boson=0.1603 <links on>=2.92 weight with one partner per string=0.990  overlap there=0.5743 sign agreement=0.7905
+J=0.0 h=2.0: E_F=5.6967 E_boson=5.4438 <links on>=2.43 weight with one partner per string=0.999  overlap there=0.5295 sign agreement=0.8224
+J=1.0 h=0.05: E_F=-9.4096 E_boson=-10.6691 <links on>=5.81 weight with one partner per string=0.481  overlap there=0.0000 sign agreement=0.6555
+J=1.0 h=0.1: E_F=-8.8383 E_boson=-10.0946 <links on>=5.62 weight with one partner per string=0.515  overlap there=0.0000 sign agreement=0.6575
+J=1.0 h=0.2: E_F=-7.7506 E_boson=-8.9957 <links on>=5.26 weight with one partner per string=0.578  overlap there=0.0000 sign agreement=0.5000
+J=1.0 h=0.3: E_F=-6.7297 E_boson=-7.9604 <links on>=4.95 weight with one partner per string=0.632  overlap there=0.0000 sign agreement=0.6672
+J=1.0 h=0.5: E_F=-4.8555 E_boson=-6.0603 <links on>=4.44 weight with one partner per string=0.714  overlap there=0.0000 sign agreement=0.5821
+J=1.0 h=1.0: E_F=-0.8771 E_boson=-2.0499 <links on>=3.58 weight with one partner per string=0.834  overlap there=0.0000 sign agreement=0.3944
+J=1.0 h=2.0: E_F=5.1059 E_boson=4.2115 <links on>=2.56 weight with one partner per string=0.979  overlap there=0.6792 sign agreement=0.8436

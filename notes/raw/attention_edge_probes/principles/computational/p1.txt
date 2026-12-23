@@ -1,0 +1,9 @@
+uniform baseline KL L16 0.810 L24 1.640
+gate1x1 0 it 998 | L16 held-out: KL 0.655 overlap 0.831 captured 0.531 corr(lam) 0.906 | L24: KL 1.253 overlap 0.668 captured 0.485 corr(lam) 0.830
+gate1x1 1 it 1003 | L16 held-out: KL 0.654 overlap 0.831 captured 0.528 corr(lam) 0.906 | L24: KL 1.252 overlap 0.668 captured 0.486 corr(lam) 0.829
+gate_rf1 0 it 944 | L16 held-out: KL 0.553 overlap 0.858 captured 0.606 corr(lam) 0.931 | L24: KL 1.019 overlap 0.723 captured 0.604 corr(lam) 0.857
+gate_rf1 1 it 942 | L16 held-out: KL 0.553 overlap 0.858 captured 0.610 corr(lam) 0.929 | L24: KL 1.023 overlap 0.722 captured 0.601 corr(lam) 0.857
+conv_rf3 0 it 513 | L16 held-out: KL 0.432 overlap 0.891 captured 0.675 corr(lam) 0.921 | L24: KL 0.708 overlap 0.801 captured 0.740 corr(lam) 0.879
+conv_rf3 1 it 509 | L16 held-out: KL 0.420 overlap 0.894 captured 0.694 corr(lam) 0.927 | L24: KL 0.694 overlap 0.805 captured 0.748 corr(lam) 0.879
+conv_rf6 0 it 261 | L16 held-out: KL 0.412 overlap 0.898 captured 0.691 corr(lam) 0.916 | L24: KL 0.610 overlap 0.834 captured 0.766 corr(lam) 0.865
+conv_rf6 1 it 259 | L16 held-out: KL 0.428 overlap 0.895 captured 0.679 corr(lam) 0.915 | L24: KL 0.613 overlap 0.835 captured 0.761 corr(lam) 0.876
