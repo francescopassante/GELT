@@ -1,0 +1,88 @@
+Colour-recall pilot, laptop CPU, 2026-12-23. Scripts in this folder (phase.py needs ../core.py and ../dg.py on the path;
+big.py needs the weights lattice3.py saves). Exploratory: enough to size the experiment of notes/colour_recall.md, not to quote.
+
+== schur.py: one static aggregation + best linear read-out vs prediction 1/(1+(N-1)/(nc^2-1)); 20000 samples, no training
+nc=2  N 2/4/8/16/32/64  measured 0.749 0.494 0.298 0.169 0.084 0.047   predicted 0.750 0.500 0.300 0.167 0.088 0.045
+nc=3                    measured 0.889 0.727 0.538 0.355 0.213 0.112   predicted 0.889 0.727 0.533 0.348 0.205 0.113
+nc=4                    measured 0.937 0.834 0.679 0.494 0.326 0.196   predicted 0.938 0.833 0.682 0.500 0.326 0.192
+softmax with the best slope: >= 0.989 everywhere
+
+== phase.py, 3D 2T gauge theory, L=12, 4 chains x 120 sweeps, N=12, ideal reader (no net). Cold start
+2T beta  3.20 plaq 0.708 flux density 0.528 | h=2: overlap 0.77 static 0.15 attention 0.40 gap +0.25 | h=6: overlap 0.32 static 0.04 attention 0.14 gap +0.10
+2T beta  3.40 plaq 0.765 flux density 0.437 | h=2: overlap 0.81 static 0.17 attention 0.44 gap +0.27 | h=6: overlap 0.41 static 0.07 attention 0.17 gap +0.10
+2T beta  3.50 plaq 0.957 flux density 0.084 | h=2: overlap 0.96 static 0.21 attention 0.84 gap +0.63 | h=6: overlap 0.87 static 0.18 attention 0.63 gap +0.45
+2T beta  3.60 plaq 0.971 flux density 0.058 | h=2: overlap 0.98 static 0.21 attention 0.88 gap +0.67 | h=6: overlap 0.91 static 0.18 attention 0.72 gap +0.54
+2T beta  4.00 plaq 0.992 flux density 0.016 | h=2: overlap 0.99 static 0.21 attention 0.94 gap +0.73 | h=6: overlap 0.98 static 0.22 attention 0.90 gap +0.68
+-- hot start (3.5-3.6 differ from the cold start: metastable, the transition is not located)
+2T beta  3.30 plaq 0.740 flux density 0.479 | h=2: overlap 0.79 static 0.16 attention 0.42 gap +0.26 | h=6: overlap 0.37 static 0.05 attention 0.15 gap +0.10  [3s]
+2T beta  3.40 plaq 0.765 flux density 0.435 | h=2: overlap 0.81 static 0.17 attention 0.42 gap +0.26 | h=6: overlap 0.40 static 0.07 attention 0.17 gap +0.10  [3s]
+2T beta  3.50 plaq 0.809 flux density 0.359 | h=2: overlap 0.85 static 0.18 attention 0.54 gap +0.35 | h=6: overlap 0.48 static 0.08 attention 0.22 gap +0.14  [3s]
+2T beta  3.60 plaq 0.862 flux density 0.265 | h=2: overlap 0.89 static 0.19 attention 0.62 gap +0.43 | h=6: overlap 0.60 static 0.11 attention 0.28 gap +0.18  [3s]
+2T beta  3.80 plaq 0.954 flux density 0.089 | h=2: overlap 0.96 static 0.21 attention 0.84 gap +0.63 | h=6: overlap 0.85 static 0.18 attention 0.60 gap +0.42  [3s]
+
+== train.py (= train2.py at seed 0, without the 'uni' and 'attnc' arms): one query, 40 offsets, time budget, 1 thread
+N  4    32 par  112418 steps 12651 linear-law 0.500 | R2 0.957
+N  4  attn par     171 steps  7001 linear-law 0.500 | R2 0.994
+N 12     4 par   72070 steps  8917 linear-law 0.214 | R2 0.403
+N 12    32 par  112418 steps  8114 linear-law 0.214 | R2 0.784
+N 12   128 par  250754 steps  5512 linear-law 0.214 | R2 0.886
+N 12   128 par  250754 steps  5534 linear-law 0.214 | R2 trained distances 0.927  NEVER-SEEN distances -0.292
+N 12  attn par     171 steps  4930 linear-law 0.214 | R2 0.974
+N 12  attn par     171 steps  4931 linear-law 0.214 | R2 trained distances 0.980  NEVER-SEEN distances +0.683
+N 24  attn par     171 steps  4052 linear-law 0.115 | R2 0.933
+
+== train2.py: uni = equal weights on every offset; attnc = attention without offset bias; 'held' = partner never at 10 of the 40 offsets
+N  4   uni seed 1 par   89362 steps  4972 linear-law 0.500 | R2 0.875  at 2N -17.550
+N 12    32 seed 1 par  112418 steps  8415 linear-law 0.214 | R2 trained distances 0.896  NEVER-SEEN distances -0.392
+N 12   128 seed 1 par  250754 steps  5429 linear-law 0.214 | R2 0.880  at 2N +0.137
+N 12   128 seed 1 par  250754 steps  5512 linear-law 0.214 | R2 trained distances 0.930  NEVER-SEEN distances -0.267
+N 12   128 seed 2 par  250754 steps  5596 linear-law 0.214 | R2 trained distances 0.926  NEVER-SEEN distances -0.280
+N 12   uni seed 1 par   89362 steps  5066 linear-law 0.214 | R2 0.295  at 2N +0.026
+N 12   uni seed 1 par   89362 steps  5457 linear-law 0.214 | R2 trained distances 0.295  NEVER-SEEN distances +0.301
+N 12  attn seed 1 par     171 steps  4409 linear-law 0.214 | R2 trained distances 0.978  NEVER-SEEN distances +0.688
+N 12 attnc seed 1 par     171 steps  3807 linear-law 0.214 | R2 trained distances 0.970  NEVER-SEEN distances +0.971
+N 12 attnc seed 1 par     171 steps  3903 linear-law 0.214 | R2 0.969  at 2N +0.926
+N 12 attnc seed 2 par     171 steps  3839 linear-law 0.214 | R2 trained distances 0.968  NEVER-SEEN distances +0.969
+N 20   uni seed 1 par   89362 steps  4572 linear-law 0.136 | R2 0.186  at 2N +0.023
+
+== lattice.py (= lattice2.py with HI=3), repo classes, 2D SU(2), L=12, R=5, 10 pairs, 50 s, seed 0
+lcnn8    seed 0 lr 0.003 real DOF  18465 steps   766 | R2 seen 1-3: +0.804  never seen 4-5: -0.532 | seen, random gauge: +0.766
+frozen   seed 0 lr 0.01 real DOF   2229 steps   291 | R2 seen 1-3: +0.642  never seen 4-5: -0.177 | seen, random gauge: +0.644
+gelt     seed 0 lr 0.01 real DOF   3077 steps    94 | R2 seen 1-3: +0.931  never seen 4-5: +0.682 | seen, random gauge: +0.934
+gelt0    seed 0 lr 0.01 real DOF   3073 steps    94 | R2 seen 1-3: +0.905  never seen 4-5: +0.913 | seen, random gauge: +0.913
+
+== lattice2.py, seed 1. The gelt0 run is INVALID (29 steps: the laptop was loaded and the budget was wall time); redone below
+lcnn8    trained on 1-3 seed 1 lr 0.003 real DOF  18465 steps   226 (221 ms) skipped 0 | R2 seen 1-3: +0.706  never seen 4-5: -0.413 | seen, random gauge: +0.646
+lcnn8    trained on 1-5 seed 1 lr 0.003 real DOF  18465 steps   223 (224 ms) skipped 0 | R2 seen 1-3: +0.415  never seen 4-5: +0.319 | seen, random gauge: +0.379
+lcnn16   trained on 1-3 seed 1 lr 0.003 real DOF 101889 steps    87 (575 ms) skipped 0 | R2 seen 1-3: +0.641  never seen 4-5: -0.349 | seen, random gauge: +0.603
+gelt0    trained on 1-3 seed 1 lr 0.01 real DOF   3073 steps    29 (1552 ms) skipped 0 | R2 seen 1-3: +0.016  never seen 4-5: +0.013 | seen, random gauge: +0.010
+         same weights at L=20, R=8 (145 sites in the ball, 2.4x the candidates): partners at 6-8 R2 +0.005
+
+
+== lattice3.py, fixed 90 steps
+gelt0    trained on 1-3 seed 1 lr 0.01 real DOF   3073 steps    90 | R2 seen 1-3: +0.816  never seen 4-5: +0.850 | seen, random gauge: +0.825
+gelt0    trained on 1-3 seed 2 lr 0.01 real DOF   3073 steps    90 | R2 seen 1-3: +0.890  never seen 4-5: +0.894 | seen, random gauge: +0.891
+
+== big.py, the same weights on a larger lattice and ball
+seed 1 trained at L=12 R=5 on 1-3, run at L=20 R=8: partners at 6-8 R2 +0.495 | one-line rule +1.000
+seed 2 trained at L=12 R=5 on 1-3, run at L=20 R=8: partners at 6-8 R2 +0.584 | one-line rule +1.000
+
+== added while writing phase A (scripts/colour_recall.py): what the distance prior is worth without colour, and the law at the production geometry
+pilot L12 R5 pairs 10: blind seen +0.346 far -0.400
+production L16 R6 pairs 6: blind seen +0.696 far -0.450
+production L16 R6 pairs 18: blind seen +0.334 far -0.377
+production L16 R6 pairs 36: blind seen +0.156 far -0.168
+SU2 pairs 6: candidates 4.2 law [0.482]
+SU2 pairs 18: candidates 11.9 law [0.216]
+SU2 pairs 36: candidates 23.7 law [0.117]
+SU3 pairs 6: candidates 4.3 law [0.711, 0.831]
+SU3 pairs 18: candidates 12.0 law [0.421, 0.593]
+SU3 pairs 36: candidates 23.6 law [0.261, 0.414]
+
+== scripts/colour_recall.py at the production geometry (L16 R6, 18 pairs), laptop, short runs, seed 0
+TEST recall_SU2_static_lr0.003_s0_n18_st400 seen_n18  R2 +0.8318  acc 0.9536
+TEST recall_SU2_static_lr0.003_s0_n18_st400 far_n18   R2 -0.2394  acc 0.5668
+TEST recall_SU2_lcnn_l_lr0.003_s0_n18_st80 seen_n18  R2 +0.6901  acc 0.8993
+TEST recall_SU2_lcnn_l_lr0.003_s0_n18_st80 far_n18   R2 -0.2308  acc 0.5773
+TEST recall_SU2_gelt0_lr0.01_s0_n18_st70 seen_n18  R2 +0.8327  acc 0.9601
+TEST recall_SU2_gelt0_lr0.01_s0_n18_st70 far_n18   R2 +0.8494  acc 0.9644
