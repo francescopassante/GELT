@@ -36,6 +36,7 @@ import torch
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from gelt.thermal_recall import (  # noqa: E402
+    SLOPES,
     THERMAL_GROUPS,
     ambiguity_ceiling,
     candidates,
@@ -50,7 +51,6 @@ from gelt.thermal_recall import (  # noqa: E402
 )
 
 LOW, HIGH, TAU, UNIFORM_EXTRA = 9.0, 12.0, 2, 0.09
-SLOPES = (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0)
 OPTIONS = dict(
     mode="run", group="2I", ends="8,9,10.5,12", mixed="9.3,9.4,9.5,9.6,9.7,9.8,9.9,10.0,10.1",
     L=16, Lt=16, R=6, near=3, pairs=18, chains=32, sweeps=3000, meas=20, gap=50, slices=4,

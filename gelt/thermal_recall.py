@@ -142,6 +142,49 @@ def plaquettes(U):
     return torch.stack(out, 1)
 
 
+class Ensemble:
+    """Equilibrium configurations of one coupling, stored as group indices.
+
+    ``sample`` runs ``chains`` independent chains and keeps ``configs`` of each,
+    ``gap`` sweeps apart: 1 byte per link. The start is an ordered or a random one
+    according to the side of the transition ``beta_c`` the coupling is on, so that
+    no chain has to cross it.
+    """
+
+    def __init__(self, index, name, beta, chains, device="cpu"):
+        self.index, self.beta, self.chains = index.to(device), beta, chains
+        self.G, self.orbit = finite_group(name, device), colour_orbit(name, device)
+
+    @staticmethod
+    def sample(name, beta, beta_c, extents, chains, therm, configs, gap, seed, device="cpu"):
+        gen = torch.Generator(device=device).manual_seed(seed)
+        G = finite_group(name, device)
+        U, kept = start("cold" if beta > beta_c else "hot", chains, extents, G, gen), []
+        for _ in range(therm):
+            heatbath_sweep(U, G, beta, gen)
+        for _ in range(configs):
+            for _ in range(gap):
+                heatbath_sweep(U, G, beta, gen)
+            # chain by chain: the table of |G| overlaps per link is large
+            kept.append(torch.stack([(u @ G.T).argmax(-1).to(torch.uint8) for u in U]).cpu())
+        return torch.cat(kept)  # config c of chain k is entry c · chains + k
+
+    def pairs(self, n, tau, n_pairs, dmin, dmax, gen, first=None):
+        """``n`` slices with fresh charges; ``first`` walks the ensemble in order.
+
+        Returns the dict of ``thermal_pairs`` plus ``chain`` (n,), to know which
+        slices are statistically independent.
+        """
+        N, dev = len(self.index), self.index.device
+        if first is None:
+            pick = torch.randint(N, (n,), generator=gen, device=dev)
+        else:
+            pick = torch.arange(first, first + n, device=dev) % N
+        t = int(torch.randint(self.index.shape[2], (1,), generator=gen, device=dev))
+        f = thermal_pairs(self.G[self.index[pick].long()], t, tau, n_pairs, dmin, dmax, self.orbit, gen)
+        return dict(f, chain=pick % self.chains)
+
+
 # ── the pairs ─────────────────────────────────────────────────────────────────
 
 
@@ -213,6 +256,9 @@ def candidates(f, R):
         c=c, tag=tag, occ=occ, y=f["target"].flatten(1)[m], dist=f["dist"].flatten(1)[m],
         chain=m.nonzero()[:, 0], c0=c.gather(1, partner[:, None])[:, 0],
     )  # fmt: skip
+
+
+SLOPES = (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0)
 
 
 def read_softmax(q, slope):

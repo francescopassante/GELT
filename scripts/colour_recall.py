@@ -1,4 +1,4 @@
-"""Colour recall, phase A: one (group, arm, seed) of ``notes/colour_recall.md``.
+"""Colour recall: one (group, arm, seed) of ``notes/colour_recall.md``, phase A or B.
 
 The task (``gelt/recall.py``): every charged site must return the ±1 tag of its
 colour-singlet partner, one of ≈ 12 charges in the L1 ball of radius R = 6. In
@@ -26,6 +26,16 @@ Arms (``ARMS``)
             distance prior is worth without looking at colour
   linear    no training: the best multiple of Σ_δ s ⟨N, Ñ⟩, against the law
 
+**Phase B** is the same problem on thermal fields: ``--group=2I --beta=9.8``. The
+pairs are created ``tau`` slices in the past of a 3D gauge field and read on one
+slice (``gelt/thermal_recall.py``); networks, loss, steps and tests are untouched,
+except that the networks of the repo also get the slice's plaquette (P − 1). The fields
+are sampled once per coupling (``--mode=fields``) and shared by every arm, with
+independent chains for training, validation and test. One more untrained arm:
+
+  reader    no training: softmax over slope · overlap times a gain, the two numbers
+            fitted at the trained distances. The classical method of phase B
+
 Every option is ``--name=value`` or ``RECALL_NAME``; unknown ones are refused.
 
     python scripts/colour_recall.py --mode=gate                 # read it first
@@ -44,7 +54,12 @@ import torch.nn as nn
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from gelt.blocks import GELT  # noqa: E402
-from gelt.lattice import SU, build_transport_average, l1_ball_offsets  # noqa: E402
+from gelt.lattice import (  # noqa: E402
+    SU,
+    build_transport_average,
+    l1_ball_offsets,
+    plaquette_tensor,
+)
 from gelt.lcnn import LCNN, build_axis_transports  # noqa: E402
 from gelt.recall import (  # noqa: E402
     KEY_VECTORS,
@@ -56,6 +71,14 @@ from gelt.recall import (  # noqa: E402
     overlap,
     second_key,
     transported_ball,
+)
+from gelt.thermal_recall import (  # noqa: E402
+    SLOPES,
+    THERMAL_GROUPS,
+    Ensemble,
+    candidates,
+    plaquettes,
+    read_softmax,
 )
 
 LCNN_K, LCNN_LAYERS = 2, 4
@@ -70,17 +93,24 @@ ARMS = {
     "rule": dict(net=None),
     "blind": dict(net=None),
     "linear": dict(net=None),
+    "reader": dict(net=None),
 }
 TRAINED = tuple(a for a, s in ARMS.items() if s["net"])
-NC = {"SU2": 2, "SU3": 3}
+NC = {"SU2": 2, "SU3": 3, "2T": 2, "2I": 2}
+# where the gate's mixed starts put the transition of the 3D theory (2I); a 2T run
+# must say where its own is
+BETA_C = 9.75
+SPLITS = dict(train=0, val=1, test=2)
 OPTIONS = dict(
     mode="train", group="SU2", arm="gelt0", seed=0, L=16, R=6, near=3, pairs=18,
     steps=20000, batch=64, micro=0, chunk=1024, lr=0.0, n_val=256, n_test=1000,
     eval_pairs="6,18,36", big=1, n_big=200, tag="", smoke=0, out="results/recall",
+    beta=0.0, tau=2, Lt=16, chains=64, therm=3000, configs=40, gap=50, beta_c=BETA_C,
 )  # fmt: skip
 SMOKE = dict(
     L=10, R=4, near=2, pairs=5, steps=20, batch=4, chunk=16, n_val=8, n_test=16,
     eval_pairs="3,5", n_big=4, out="results/recall_smoke",
+    Lt=6, chains=4, therm=10, configs=2, gap=2,
 )  # fmt: skip
 
 
@@ -98,18 +128,25 @@ def parse(argv):
         if key is None or not v:
             raise SystemExit(f"unknown or valueless option {shown!r}; known: {sorted(opt)}")
         opt[key] = type(OPTIONS[key])(v)
-    if opt["group"] not in NC or opt["arm"] not in ARMS or opt["mode"] not in ("train", "gate"):
-        raise SystemExit(f"group in {sorted(NC)}, arm in {sorted(ARMS)}, mode train|gate")
+    if opt["group"] not in NC or opt["arm"] not in ARMS or opt["mode"] not in ("train", "gate", "fields"):
+        raise SystemExit(f"group in {sorted(NC)}, arm in {sorted(ARMS)}, mode train|gate|fields")
+    if (opt["group"] in THERMAL_GROUPS) != (opt["beta"] > 0):
+        raise SystemExit("a finite group needs --beta, and --beta a finite group")
+    if opt["beta"]:
+        opt["big"] = 0  # the larger lattice would need its own ensemble
+    elif opt["mode"] == "fields" or opt["arm"] == "reader":
+        raise SystemExit("--mode=fields and --arm=reader belong to the thermal fields: give --beta")
     if not opt["lr"]:
         opt["lr"] = 1e-2 if ARMS[opt["arm"]]["net"] == "gelt" else 3e-3
     if not opt["micro"]:
         # SU(3) matrices are 9/4 as large and GELT holds the whole ball in memory
-        opt["micro"] = opt["batch"] if opt["group"] == "SU2" else max(opt["batch"] // 2, 1)
+        opt["micro"] = opt["batch"] if NC[opt["group"]] == 2 else max(opt["batch"] // 2, 1)
     return opt
 
 
 def stem(opt):
     s = f"recall_{opt['group']}_{opt['arm']}_lr{opt['lr']:g}_s{opt['seed']}_n{opt['pairs']}"
+    s += f"_b{opt['beta']:g}" if opt["beta"] else ""
     s += "" if opt["near"] == OPTIONS["near"] else f"_near{opt['near']}"
     s += "" if opt["steps"] == OPTIONS["steps"] else f"_st{opt['steps']}"
     return s + opt["tag"]
@@ -124,7 +161,10 @@ class Batch:
     def __init__(self, f, gen, R, gauge=True):
         self.R, self.L, self.nc = R, f["key"].shape[1], f["key"].shape[-1]
         self.tag, self.occ, self.y, self.dist = (f[k] for k in ("tag", "occ", "target", "dist"))
-        if gauge:
+        self.f, self.chain, self.thermal = f, f.get("chain"), "links" in f
+        if self.thermal:  # the keys are already in the gauge of the links
+            self.U, self.N = f["links"], f["key"]
+        elif gauge:
             self.U, self.N = dress(f["key"], gen)
         else:
             eye = torch.eye(self.nc, dtype=f["key"].dtype, device=f["key"].device)
@@ -136,19 +176,57 @@ class Batch:
         return build_transport_average(self.U, self.R, SU(self.nc))
 
     def field(self):
-        """The four input channels every network of the repo gets."""
+        """The input channels every network of the repo gets: four, and P − 1 for the
+        slice's plaquette when there is a gauge field to see.
+
+        P − 1 and not P: the same information, but 0 where there is no flux, so that
+        a field without flux is phase A. P itself is ≈ 1 on every site, and the
+        L-CNN's polynomial growth on such a background reached 1e10 within 20 steps.
+        """
         one = torch.eye(self.nc, dtype=self.N.dtype, device=self.N.device)
         s, o = self.tag[..., None, None], self.occ[..., None, None]
-        return torch.stack([self.N, s * self.N, s * one, o * one], 1)
+        W = torch.stack([self.N, s * self.N, s * one, o * one], 1)
+        return torch.cat([W, plaquette_tensor(self.U, SU(self.nc)) - one], 1) if self.thermal else W
 
 
-def stream(opt, dev, seed):
-    """Endless fresh minibatches (nothing is ever reused)."""
+def ensemble(opt, split, dev):
+    """The thermal configurations of one split, sampled on first use; None in phase A."""
+    if not opt["beta"]:
+        return None
+    configs = opt["configs"] if split == "train" else max(opt["configs"] // 4, 1)
+    ext = (opt["Lt"], opt["L"], opt["L"])
+    what = dict(group=opt["group"], beta=opt["beta"], split=split, extents=ext, chains=opt["chains"],
+                therm=opt["therm"], configs=configs, gap=opt["gap"])  # fmt: skip
+    path = os.path.join(opt["out"], "fields", f"{opt['group']}_b{opt['beta']:g}_{split}.pt")
+    if os.path.exists(path):
+        d = torch.load(path, weights_only=False)
+        if d["what"] != what:
+            raise SystemExit(f"{path} was sampled with {d['what']}, asked for {what}: move it away")
+        index = d["index"]
+    else:
+        t0 = time.time()
+        # the seed depends on the coupling and the split only: every arm and every
+        # network seed share these configurations
+        seed = 7_000_000 + 1000 * round(100 * opt["beta"]) + SPLITS[split]
+        index = Ensemble.sample(opt["group"], opt["beta"], opt["beta_c"], ext, opt["chains"],
+                                opt["therm"], configs, opt["gap"], seed, dev)  # fmt: skip
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        torch.save(dict(what=what, index=index), path)
+        print(f"sampled {path}: {len(index)} configurations [{time.time() - t0:.0f}s]", flush=True)
+    return Ensemble(index, opt["group"], opt["beta"], opt["chains"], dev)
+
+
+def stream(opt, dev, seed, source=None):
+    """Endless fresh minibatches: nothing is reused, except that the charges of
+    phase B are put on configurations of a finite ensemble."""
     gen = torch.Generator(device=dev).manual_seed(seed)
     while True:
-        f = colour_pairs(
-            opt["chunk"], opt["L"], opt["pairs"], 1, opt["near"], NC[opt["group"]], gen, dev
-        )
+        if source is None:
+            f = colour_pairs(
+                opt["chunk"], opt["L"], opt["pairs"], 1, opt["near"], NC[opt["group"]], gen, dev
+            )
+        else:
+            f = source.pairs(opt["chunk"], opt["tau"], opt["pairs"], 1, opt["near"], gen)
         for k in range(0, opt["chunk"] - opt["batch"] + 1, opt["batch"]):
             yield [
                 Batch({n: v[i : i + opt["micro"]] for n, v in f.items()}, gen, opt["R"])
@@ -156,7 +234,7 @@ def stream(opt, dev, seed):
             ]
 
 
-def fixed(n, L, R, pairs, lo, hi, nc, dev, seed):
+def fixed(n, L, R, pairs, lo, hi, nc, dev, seed, source=None, tau=0):
     """The same test configurations for every arm, generated batch by batch.
 
     The batch size is part of what is drawn, so it depends on the lattice only and
@@ -165,7 +243,11 @@ def fixed(n, L, R, pairs, lo, hi, nc, dev, seed):
     size = 32 if L <= OPTIONS["L"] else 4
     gen = torch.Generator(device=dev).manual_seed(seed)
     for k in range(0, n, size):
-        yield Batch(colour_pairs(min(size, n - k), L, pairs, lo, hi, nc, gen, dev), gen, R)
+        if source is None:
+            f = colour_pairs(min(size, n - k), L, pairs, lo, hi, nc, gen, dev)
+        else:
+            f = source.pairs(min(size, n - k), tau, pairs, lo, hi, gen, first=k)
+        yield Batch(f, gen, R)
 
 
 # ── the networks ──────────────────────────────────────────────────────────────
@@ -215,16 +297,16 @@ class Bank(nn.Module):
 class Wrapped(nn.Module):
     """GELT or the repo's L-CNN on a ``Batch``."""
 
-    def __init__(self, spec, L, R, nc):
+    def __init__(self, spec, L, R, nc, channels=4):
         super().__init__()
         self.kind = spec["net"]
         if self.kind == "lcnn":
             self.net = LCNN(
-                SU(nc), L, 2, LCNN_K, spec["c"], LCNN_LAYERS, reduction="none", in_channels=4
+                SU(nc), L, 2, LCNN_K, spec["c"], LCNN_LAYERS, reduction="none", in_channels=channels
             )
             return
         self.net = GELT(
-            SU(nc), L, 2, R, nhead=2, gemhsa_layers=2, d_qkv=4, d_model=8, in_channels=4,
+            SU(nc), L, 2, R, nhead=2, gemhsa_layers=2, d_qkv=4, d_model=8, in_channels=channels,
             reduction="none", alpha_mode=spec.get("alpha", "softmax"),
         )  # fmt: skip
         if not spec.get("rope", True):
@@ -238,11 +320,11 @@ class Wrapped(nn.Module):
         return self.net(d.field(), d.ball())
 
 
-def build(arm, L, R, nc):
+def build(arm, L, R, nc, channels=4):
     spec = ARMS[arm]
     if spec["net"] == "bank":
         return Bank(nc, len(l1_ball_offsets(2, R)), spec["C"], spec.get("uniform", False))
-    return Wrapped(spec, L, R, nc)
+    return Wrapped(spec, L, R, nc, channels)
 
 
 def awake(net):
@@ -314,24 +396,44 @@ def crosstalk_sums(d):
     return torch.stack(z, 1), d.y.flatten(1)[m], o.sum(1)[m] - 1
 
 
+def fit_reader(batches):
+    """(slope, gain) of the two-number reader, by least squares on the given batches."""
+    q = [candidates(d.f, d.R) for d in batches]
+    y, best = torch.cat([x["y"] for x in q]), None
+    for k in SLOPES:
+        p = torch.cat([read_softmax(x, k) for x in q])
+        g = ((p @ y) / (p @ p)).item()
+        mse = ((g * p - y) ** 2).mean().item()
+        if best is None or mse < best[0]:
+            best = mse, k, g
+    return best[1:]
+
+
+def recall_reader(d, slope, gain):
+    out = torch.zeros_like(d.tag)
+    out[d.occ > 0] = gain * read_softmax(candidates(d.f, d.R), slope)
+    return out
+
+
 # ── evaluation ────────────────────────────────────────────────────────────────
 
 
 @torch.no_grad()
 def evaluate(predict, batches):
     """Per-configuration sums (for errors offline) and the breakdown by distance."""
-    sse, hit, n, by = [], [], [], {}
+    sse, hit, n, by, chain = [], [], [], {}, []
     for d in batches:
         p, m = predict(d), d.occ > 0
         e, h = (p - d.y) ** 2 * m, (p.sign() == d.y) & m
         sse, hit, n = sse + [e.sum((1, 2))], hit + [h.sum((1, 2))], n + [m.sum((1, 2))]
+        chain += [] if d.chain is None else [d.chain.cpu()]
         for k in d.dist[m].unique().int().tolist():
             a = m & (d.dist == k)
             by[k] = [u + v for u, v in zip(by.get(k, [0, 0]), (e[a].sum().item(), a.sum().item()))]
     sse, hit, n = (torch.cat(t).double().cpu() for t in (sse, hit, n))
     return dict(
         r2=1 - (sse.sum() / n.sum()).item(), acc=(hit.sum() / n.sum()).item(),
-        sse=sse, n=n, by_distance={k: 1 - a / c for k, (a, c) in sorted(by.items())},
+        chain=torch.cat(chain) if chain else None, sse=sse, n=n, by_distance={k: 1 - a / c for k, (a, c) in sorted(by.items())},
     )  # fmt: skip
 
 
@@ -351,12 +453,12 @@ def tests(opt):
 
 
 def test_all(opt, predict, dev, big_predict=None):
-    res = {}
+    res, source = {}, ensemble(opt, "test", dev)
     for name, a in tests(opt).items():
         f = big_predict if name == "big" else predict
         if f is None:
             continue
-        res[name] = evaluate(f, fixed(*a, dev, 888))
+        res[name] = evaluate(f, fixed(*a, dev, 888, source, opt["tau"]))
         print(f"TEST {stem(opt)} {name:9s} R2 {res[name]['r2']:+.4f}  acc {res[name]['acc']:.4f}", flush=True)
     return res
 
@@ -367,7 +469,8 @@ def test_all(opt, predict, dev, big_predict=None):
 def train(opt, dev):
     arm, nc = opt["arm"], NC[opt["group"]]
     torch.manual_seed(opt["seed"])
-    net = build(arm, opt["L"], opt["R"], nc).to(dev)
+    source, val = (ensemble(opt, split, dev) for split in ("train", "val"))
+    net = build(arm, opt["L"], opt["R"], nc, 4 if source is None else 5).to(dev)
     par = [p for p in net.parameters() if p.requires_grad]
     adam = torch.optim.Adam(par, lr=opt["lr"])
     every = max(opt["steps"] // 40, 5)
@@ -376,7 +479,7 @@ def train(opt, dev):
     if opt["near"] != (SMOKE if opt["smoke"] else OPTIONS)["near"]:
         # the control trained on every distance selects on what it is trained on
         val_args[0] = (*val_args[0][:4], 1, opt["near"], nc)
-    for step, parts in enumerate(stream(opt, dev, 10_000 + opt["seed"]), 1):
+    for step, parts in enumerate(stream(opt, dev, 10_000 + opt["seed"], source), 1):
         u = step / opt["steps"]
         for g in adam.param_groups:
             g["lr"] = opt["lr"] * min(1, 20 * u) * 0.5 * (1 + math.cos(math.pi * u))
@@ -393,7 +496,7 @@ def train(opt, dev):
             skipped += 1
         if step % every == 0 or step == opt["steps"]:
             seen, far = (
-                evaluate(net, fixed(opt["n_val"], *a[1:], dev, 777))["r2"]
+                evaluate(net, fixed(opt["n_val"], *a[1:], dev, 777, val, opt["tau"]))["r2"]
                 for a in val_args
             )
             history.append((step, total.item(), seen, far))
@@ -422,7 +525,7 @@ def gate(opt, dev):
     need, n_law = set(l1_ball_offsets(2, R)), max(opt["n_test"], 600)  # 600: the law to ±0.03
     ok["the L-CNN reaches the whole ball"] = need <= lcnn_reach(LCNN_K, LCNN_LAYERS)
     print("the linear read-out against the crosstalk law, no training")
-    for group, nc in NC.items():
+    for group, nc in (("SU2", 2), ("SU3", 3)):
         for p in map(int, opt["eval_pairs"].split(",")):
             parts = [crosstalk_sums(d) for d in fixed(n_law, L, R, p, 1, near, nc, dev, 999)]
             z, y, others = (torch.cat(t).double() for t in zip(*parts))
@@ -444,7 +547,7 @@ def gate(opt, dev):
                 print(f"  {group} {arm:5s} {name}: R2 {e['r2']:+.3f} acc {e['acc']:.3f}")
         ok[f"rule {group}"] = out[group, "rule", f"far_n{opt['pairs']}"] > 0.999
     print("gauge invariance of the untrained arms, cost of a step")
-    for group, nc in NC.items():
+    for group, nc in (("SU2", 2), ("SU3", 3)):
         for arm in TRAINED:
             torch.manual_seed(1)
             net = awake(build(arm, L, R, nc).to(dev))
@@ -490,6 +593,14 @@ def main():
     os.makedirs(opt["out"], exist_ok=True)
     if opt["mode"] == "gate":
         raise SystemExit(0 if gate(opt, dev) else 1)
+    if opt["mode"] == "fields":
+        for split in SPLITS:
+            e = ensemble(opt, split, dev)
+            U = e.G[e.index[: opt["chains"]].long()]
+            density = (plaquettes(U) < 1 - 1e-3).float().mean((1, 2, 3, 4))
+            print(f"{opt['group']} beta {opt['beta']:g} {split:5s} flux density of the first configuration of "
+                  f"each chain {density.mean():.4f} (chains {density.min():.4f} … {density.max():.4f})")  # fmt: skip
+        return
     path = os.path.join(opt["out"], stem(opt) + ".pt")
     if os.path.exists(path) and not opt["smoke"]:
         print(f"{path} exists, nothing to do")
@@ -498,8 +609,13 @@ def main():
     if ARMS[arm]["net"] is None:
         if arm == "linear":
             raise SystemExit("the linear read-out is measured by --mode=gate")
-        f = recall_rule if arm == "rule" else lambda d: recall_blind(d, opt["near"])
         rec = dict(dof=0, history=[], skipped=0, sec_per_step=0.0, state=None)
+        f = recall_rule if arm == "rule" else lambda d: recall_blind(d, opt["near"])
+        if arm == "reader":
+            a = (opt["n_test"], opt["L"], opt["R"], opt["pairs"], 1, opt["near"], 2)
+            rec["fit"] = fit_reader(fixed(*a, dev, 666, ensemble(opt, "train", dev), opt["tau"]))
+            print(f"{stem(opt)} slope {rec['fit'][0]:g} gain {rec['fit'][1]:.3f}")
+            f = lambda d: recall_reader(d, *rec["fit"])  # noqa: E731
         rec["test"] = test_all(opt, f, dev, f)
     else:
         net, state, history, skipped, sec = train(opt, dev)
@@ -508,7 +624,7 @@ def main():
             print(f"{stem(opt)} DIVERGED: the validation loss was never finite")
             rec["test"] = {}
         else:
-            big = resized(arm, net, 2 * opt["L"], 2 * opt["R"], NC[opt["group"]])
+            big = resized(arm, net, 2 * opt["L"], 2 * opt["R"], NC[opt["group"]]) if opt["big"] else None
             rec["test"] = test_all(opt, net, dev, None if big is None else big.to(dev))
     torch.save(dict(opt=opt, **rec), path)
     print(f"wrote {path}")

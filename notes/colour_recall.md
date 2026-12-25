@@ -2,7 +2,8 @@
 
 Scritta il 2026-12-23, emendata lo stesso giorno scrivendo il codice (§5.2). Continua `attention_edge_principles.md`.
 **Fase A eseguita il 2026-12-25: R-COST, l'esito pieno (§5.4).** I numeri di §2–§3 sono del pilota da laptop
-(`notes/raw/attention_edge_probes/recall/`); della fase B è pronto il controllo senza reti (§5.3).
+(`notes/raw/attention_edge_probes/recall/`). **Il controllo senza reti della fase B ha detto GO (§5.5)**; le reti della fase B sono pronte e non
+ancora corse.
 Marcatori: [M] misurato, [D] dimostrato, [A] argomentato. Codice della fase A: `gelt/recall.py`,
 `scripts/colour_recall.py`, `scripts/colour_recall_readings.py`, `scripts/colour_recall_batch.sh`, `tests/test_recall.py`.
 
@@ -129,7 +130,7 @@ Addestramento con il partner a distanza 1–3; test a 1–3, a 4–6, a 4 e 24 c
    da −0.5 a −0.3. Ora si confronta con `uniform`.
 4. **V1 e V2** sono nuove, e rendono la lettura più severa. Nuovi anche i bracci `static`, il rivale più forte, e `blind`.
 
-### 5.3 Fase B, la fisica (riscritta il 2026-12-25; controllo pronto, reti non scritte)
+### 5.3 Fase B, la fisica (riscritta il 2026-12-25; controllo eseguito, §5.5)
 
 **Domanda.** Il vantaggio dell'attention si accende nella fase in cui il colore è coerente, e solo lì?
 
@@ -169,7 +170,7 @@ Quanto colore sopravvive è quindi una proprietà della fase, non del lettore. L
 Le partenze miste mettono la transizione tra 9.6 e 9.8. Gruppo, τ e griglia sono stati scelti **dopo** aver visto questi numeri: il controllo
 sulla V100 li conferma con statistica vera, non è una previsione alla cieca. J è il solo criterio non ancora sondato.
 
-**Le reti, se il controllo passa** (da scrivere): i bracci della fase A alle quattro β che il controllo indica, stesse letture.
+**Le reti**: §5.5.
 
 **Stime soggettive, prima delle corse**: R-COST ≈ 85%; fase B, data A, ≈ 65%; battere la regola classica ≈ 0.
 
@@ -204,6 +205,52 @@ Da tenere presente:
   1e-2 finisce in nan. Nessuna delle due è stabile a rate alto.
 - Tre semi contro tre, intervalli disgiunti: il test di permutazione esatto non scende comunque sotto p = 0.10 per coppia di bracci.
 - SU(3) e le altre densità di addestramento non sono state corse.
+
+### 5.5 Fase B: il controllo dice GO, e le reti (letture fissate il 2026-12-25, prima di ogni addestramento)
+
+**Controllo** (V100, verbatim in `notes/raw/thermal_recall_gate_2026-12-25.txt`), τ = 2, partner a 4–6:
+
+| β | partenza | densità di flusso | colore sopravvissuto | attention | lineare |
+|---|---|---|---|---|---|
+| 9.0 | fredda / calda | 0.458 / 0.458 | 0.20 | 0.07 | −0.01 |
+| 9.6 | mista | 0.327 | 0.35 | 0.08 | 0.03 |
+| 9.8 | mista | 0.060 | 0.88 | 0.55 | 0.18 |
+| 12.0 | fredda / calda | 0.006 / 0.009 | 0.99 | 0.81 / 0.77 | 0.21 |
+
+La transizione sta tra 9.7 (6% di catene congelate) e 9.8 (100%). Tutti e quattro i criteri passano; J è al 63%.
+
+**Correzione al criterio, che il risultato rende più netto.** La media delle etichette di *tutti* i candidati, senza guardare il colore, dà da sola
+R² = 1/N ≈ 0.09 a ogni distanza [M]. Il lettore lineare non la contiene. Nella fase confinata il lettore «attention» fa 0.07–0.08, cioè **non più di
+chi ignora il colore**: lì il vantaggio da colore è nullo, non 0.08. La rete `uniform` contiene già quel fondo (è lo 0.09 in più della fase A) ed è
+il termine di paragone giusto.
+
+**Le reti.** Stesso script della fase A (`colour_recall.py --group=2I --beta=…`), stesse reti, loss, batch e test. Differenze:
+- i campi sono 2I in equilibrio, 64 catene indipendenti per training, validazione e test, con cariche sempre nuove;
+- `gelt` e le L-CNN vedono anche **P − 𝟙** della slice. Con P, che vale ≈ 𝟙 ovunque, la L-CNN esplodeva in 20 passi: sarebbe stato un rivale azzoppato;
+- β = 9, **9.6**, 9.8, 12. Il controllo proponeva 9.7, ma lì 2 catene su 32 sono già congelate: non è una fase sola;
+- rate presi dalla fase A, senza sweep; 8000 passi;
+- in più il **lettore** classico a due numeri (pendenza e guadagno, fittati a 1–3).
+
+**Letture**, alle distanze mai viste, in ogni seme su tre; Δ = R²(`gelt0`) − R²(`uniform`):
+- **OFF**: Δ ≤ 0.10 a β = 9 e 9.6.
+- **ON**: Δ ≥ 0.20 a β = 9.8 e ≥ 0.40 a β = 12.
+- **JUMP**: almeno metà della variazione da 9 a 12 cade tra 9.6 e 9.8 (medie sui semi).
+- **STATIC**: nessun'altra statica supera `uniform` + 0.05, a nessuna β.
+- Tutte e quattro → **R-PHASE**: il vantaggio dell'attention si accende con la fase in cui il colore è coerente. Altrimenti si dice quale manca.
+
+Riportato e fuori dal verdetto: GELT contro il lettore classico, appaiato sulle stesse slice. Se GELT fosse avanti a ≥ 3σ in ogni seme, il passo
+successivo sarebbe **rafforzare il lettore** (trasporto per cammini separati, pesi sul flusso), non annunciare un vantaggio: è lo schema di
+`flux_decoding.md` §7 e di S0.
+
+    PARTS=fields,scout bash scripts/thermal_recall_batch.sh   # si ferma se a β = 12 GELT non impara
+    PARTS=main         bash scripts/thermal_recall_batch.sh
+    python scripts/thermal_recall_readings.py
+
+**Attese, dai numeri del controllo**: Δ ≈ 0 a 9 e 9.6, ≈ 0.29 a 9.8, ≈ 0.50 a 12; JUMP ≈ 60%, il criterio con meno margine. Probabilità
+soggettiva di R-PHASE ≈ 70%.
+
+**Che cosa vorrebbe dire.** Il segnale è il loop di Wilson aggiunto, che un fisico misura direttamente: la rete non scopre la transizione. Direbbe
+*quando* l'attention serve in una teoria di gauge: quando il mezzo conserva il colore. Il gruppo è discreto; SU(2) pura non ha questa fase.
 
 ## 6. Che cosa non dice
 
