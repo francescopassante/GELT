@@ -1,7 +1,8 @@
 # Memoria di colore: dove l'attention ha un vantaggio costitutivo, e l'esperimento che lo mostra
 
 Scritta il 2026-12-23, emendata lo stesso giorno scrivendo il codice (§5.2). Continua `attention_edge_principles.md`.
-**Nessuna corsa di produzione esiste**: i numeri sono di un pilota da laptop (`notes/raw/attention_edge_probes/recall/`).
+**Fase A eseguita il 2026-12-25: R-COST, l'esito pieno (§5.4).** I numeri di §2–§3 sono del pilota da laptop
+(`notes/raw/attention_edge_probes/recall/`); della fase B è pronto il controllo senza reti (§5.3).
 Marcatori: [M] misurato, [D] dimostrato, [A] argomentato. Codice della fase A: `gelt/recall.py`,
 `scripts/colour_recall.py`, `scripts/colour_recall_readings.py`, `scripts/colour_recall_batch.sh`, `tests/test_recall.py`.
 
@@ -78,7 +79,7 @@ Tutti questi addestramenti sono corti (90–770 passi): i valori sulle distanze 
 2. **Etichette magnetiche, non elettriche** [A]. Due cariche in singoletto nella rappresentazione R condividono al più log₂ dim R
    bit, quindi si seleziona tra al più dim R candidati: n_c per i quark, n_c² − 1 per i gluoni, cioè mai sopra la soglia. Le olonomie
    (flussi, vortici non abeliani) sono etichette classiche e non hanno questo tetto.
-3. **Un mezzo che conserva il colore.** Teoria di gauge 3D con gruppo 2T, coppie separate da 6 passi nel campo termico, lettore
+3. **Un mezzo che conserva il colore** (sonda superata dal §5.3, che usa 2I). Teoria di gauge 3D con gruppo 2T, coppie separate da 6 passi nel campo termico, lettore
    ideale [M]: attention 0.14 e statica lineare 0.04 a β = 3.2; 0.90 e 0.22 a β = 4.0. Il divario si accende con la fase congelata.
    Tra 3.5 e 3.6 partenze fredde e calde differiscono: la transizione è lì vicino ma non è localizzata.
 4. **Distanze che cambiano tra addestramento e uso**: volumi piccoli → grandi, lunghezza di correlazione che cresce.
@@ -128,19 +129,87 @@ Addestramento con il partner a distanza 1–3; test a 1–3, a 4–6, a 4 e 24 c
    da −0.5 a −0.3. Ora si confronta con `uniform`.
 4. **V1 e V2** sono nuove, e rendono la lettura più severa. Nuovi anche i bracci `static`, il rivale più forte, e `blind`.
 
-### 5.3 Fase B, la fisica (da scrivere, solo se A passa)
+### 5.3 Fase B, la fisica (riscritta il 2026-12-25; controllo pronto, reti non scritte)
 
-3D, gruppo 2T, β da 3.2 a 4.0, partenze fredde e calde, coppie create in un sito e separate da un cammino casuale nel campo termico.
-Domanda: il vantaggio dell'attention si comporta come un segnale della fase in cui il colore è coerente?
-Lettura: a 6 passi, GELT meno la miglior statica ≤ 0.15 a β = 3.2 e ≥ 0.40 a β = 4.0.
+**Domanda.** Il vantaggio dell'attention si accende nella fase in cui il colore è coerente, e solo lì?
 
-**Stime soggettive**: R-COST ≈ 85%; fase B, data A, ≈ 65%; battere la regola classica ≈ 0.
+**Sistema.** Teoria di gauge 3D euclidea con gruppo 2I (120 elementi), azione di Wilson, tempo sull'asse 0. A β piccolo confina, a β grande è
+in una fase congelata, topologicamente ordinata. La coppia nasce τ = 2 slice nel passato: i due colori sono legati dal cammino
+giù per 2 link temporali, lungo la slice t − 2, e di nuovo su. **La rete vede solo la slice t.** Il colore che recupera è quello
+originale ruotato da un loop chiuso r × τ, e la sovrapposizione media è il **loop di Wilson aggiunto** (un test lo verifica sito per sito).
+Quanto colore sopravvive è quindi una proprietà della fase, non del lettore. Le reti restano quelle 2D della fase A, allo stesso costo.
+
+**Che cosa è cambiato rispetto alla prima versione, prima di ogni corsa sulla V100**:
+1. *La soglia «GELT meno la miglior statica ≥ 0.40» non era raggiungibile*: alle distanze viste le statiche arrivano a 0.98 (§5.4). Il divario
+   si legge alle distanze **mai viste**, contro l'unica statica che trasferisce.
+2. *Il cammino della coppia non sta più nella slice che la rete legge*: lì si sarebbe potuto enumerare.
+3. *Le chiavi stanno su un'unica orbita del gruppo*, i 30 assi binari. Con chiavi continue il partner si riconosce perché la sua chiave è una
+   delle 60 immagini ruotate, qualunque sia l'olonomia. Prezzo: due cariche estranee possono avere lo stesso colore, e il tetto di R² è ≈ 0.84.
+4. *2I al posto di 2T*: con i 6 colori di 2T il tetto è 0.46 e il divario non supera ≈ 0.2.
+
+**Controllo senza reti**, `scripts/thermal_recall_gate.py`. Due lettori con uno o due numeri fittati a distanza 1–3 e letti a 4–6: «attention»
+(softmax con una pendenza) e «lineare» (una somma statica a pesi uguali). Divario = differenza dei loro R². Si procede solo se valgono tutte:
+- **E**: a β = 9 e β = 12 partenza fredda e calda concordano sulla densità di flusso (3σ oppure 0.01).
+- **T**: le partenze miste localizzano la transizione, dal 10% al 90% di catene congelate in Δβ ≤ 0.4.
+- **S**: divario ≤ 0.15 a β = 9 e, tolto lo 0.09 che la rete `uniform` guadagnava sulla lineare in fase A, ≥ 0.40 a β = 12.
+- **J**: almeno metà della variazione da β = 9 a 12 avviene attraverso la transizione. Altrimenti è rumore che cala in modo regolare, non un
+  segnale della fase.
+
+      python scripts/thermal_recall_gate.py              # V100; si interrompe e riprende
+      python scripts/thermal_recall_gate.py --mode=read  # solo il verdetto
+
+**Che cosa si sa già** (sonda da laptop, 4 catene, `notes/raw/attention_edge_probes/recall/thermal_probe_2026-12-25.txt`), a distanza 4–6 e τ = 2:
+
+| β | densità di flusso | colore sopravvissuto | attention | lineare |
+|---|---|---|---|---|
+| 9 | 0.46 | 0.18 | 0.09 | −0.01 |
+| 10 (partenza fredda) | 0.04 | 0.91 | 0.58 | 0.17 |
+| 12 | 0.004 | 0.99 | 0.79 | 0.21 |
+
+Le partenze miste mettono la transizione tra 9.6 e 9.8. Gruppo, τ e griglia sono stati scelti **dopo** aver visto questi numeri: il controllo
+sulla V100 li conferma con statistica vera, non è una previsione alla cieca. J è il solo criterio non ancora sondato.
+
+**Le reti, se il controllo passa** (da scrivere): i bracci della fase A alle quattro β che il controllo indica, stesse letture.
+
+**Stime soggettive, prima delle corse**: R-COST ≈ 85%; fase B, data A, ≈ 65%; battere la regola classica ≈ 0.
+
+### 5.4 Esito della fase A (V100, 2026-12-25): R-COST
+
+Verbatim in `notes/raw/colour_recall_readout_2026-12-25.txt`. SU(2), 12 candidati, tre semi, media ± dispersione tra semi:
+
+| braccio | DOF | viste (1–3) | **mai viste (4–6)** | L = 32, partner a 7–12 |
+|---|---|---|---|---|
+| `gelt0`, GELT senza RoPE | 3.1k | 1.000 | **1.000 ± 0.000** | 0.999 |
+| `gelt`, GELT com'è | 3.1k | 1.000 | **0.994 ± 0.008** | 0.814 ± 0.083 |
+| `frozen`, GELT con α congelato | 2.3k | 0.933 | −0.948 ± 0.146 | – |
+| `lcnn_s` | 3.1k | 0.978 | −0.425 ± 0.081 | (non vede oltre 8) |
+| `lcnn_l` | 103k | 0.997 | −0.501 ± 0.185 | (non vede oltre 8) |
+| `static` | 273k | 0.983 | −0.608 ± 0.062 | – |
+| `uniform`, il tetto di chi trasferisce | 87k | 0.311 | 0.301 | 0.051 |
+| `rule` | 0 | 1.000 | 1.000 | 1.000 |
+
+- **Capacità o trasferimento** regge su quattro famiglie statiche fino a 90 volte i parametri: chi ha capacità non trasferisce, e chi
+  trasferisce (`uniform`) si ferma a 0.30. Raddoppiare i passi della migliore non cambia nulla (−0.577 rispetto a `uniform`).
+- **La causa è il peso dipendente dal contenuto.** `frozen` è la stessa rete di `gelt`, con la sola α resa fissa: da 0.994 a −0.948.
+- **Il RoPE non toglie il risultato.** Il pilota dava 0.68 per GELT com'è, ma era addestramento corto. A distanza 6 perde l'1%, sul reticolo
+  grande scende a 0.81. Quindi non è solo «per costruzione»: questa versione *può* leggere la distanza.
+- **Controllo di portata (V2), un seme.** La L-CNN addestrata su 1–6 arriva a 0.86 a distanza 4–6: impara, ma con tutti gli esempi resta sotto
+  GELT che quelle distanze non le ha mai viste.
+- **Contro la regola di una riga è un pareggio**, come previsto.
+
+Da tenere presente:
+- Rate non racchiusi per `frozen`, `lcnn_s`, `static` e `uniform`. Il verdetto non ne dipende: alle distanze mai viste ogni statica con capacità è
+  negativa a **tutti** i rate provati, e per `frozen` un rate più alto migliora le viste e peggiora le altre.
+- A rate 3e-2 entrambe le GELT raggiungono ≈ 0.999 e poi **collassano a zero** prima della fine; le salva la scelta del checkpoint. La L-CNN larga a
+  1e-2 finisce in nan. Nessuna delle due è stabile a rate alto.
+- Tre semi contro tre, intervalli disgiunti: il test di permutazione esatto non scende comunque sotto p = 0.10 per coppia di bracci.
+- SU(3) e le altre densità di addestramento non sono state corse.
 
 ## 6. Che cosa non dice
 
 - **Contro il metodo classico è un pareggio nel migliore dei casi**: la regola di una riga fa 1.000 nel pilota. Il doppio vantaggio resta chiuso.
-- Metà del risultato è per costruzione: senza RoPE, i pesi di GELT non leggono la distanza. La parte empirica è che GELT *impara* la
-  regola, e che una L-CNN larga e ben addestrata non trova una via d'uscita.
+- Per `gelt0` metà del risultato è per costruzione: senza RoPE, i pesi non leggono la distanza. La parte empirica è che GELT *impara* la
+  regola, che la impara anche con il RoPE (§5.4), e che una L-CNN larga e ben addestrata non trova una via d'uscita.
 - Chi fallisce alle distanze mai viste non sbaglia: usa un prior vero sui dati di training (§3). R-COST dice quale architettura porta la
   regola fuori da quei dati, non quale li descrive meglio.
 - Una rete a messaggi con un MLP sugli invarianti di coppia prima della somma trasferirebbe anche lei: è attention senza softmax. Il

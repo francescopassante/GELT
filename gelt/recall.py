@@ -96,7 +96,8 @@ def colour_pairs(B, L, n_pairs, dmin, dmax, nc, gen, device="cpu", max_tries=400
     ``dmin ≤ |d|₁ ≤ dmax``; draws that land on an occupied site are redrawn.
     Returns a dict of per-site tensors, zero where there is no charge:
     ``key`` (B, L, L, nc, nc), ``tag``, ``target`` (the partner's tag), ``occ``
-    and ``dist`` (|d|₁), all (B, L, L).
+    and ``dist`` (|d|₁), all (B, L, L); ``disp`` (B, L, L, 2), the displacement to
+    the partner; ``first``, 1 on one member of each pair.
     """
     if 2 * dmax + 1 > L:
         raise ValueError(f"partners at distance {dmax} wrap around L = {L}")
@@ -108,7 +109,8 @@ def colour_pairs(B, L, n_pairs, dmin, dmax, nc, gen, device="cpu", max_tries=400
     b = torch.arange(B, device=device)
     occ = torch.zeros(B, L, L, dtype=torch.bool, device=device)
     key = torch.zeros(B, L, L, nc, nc, dtype=torch.complex64, device=device)
-    tag, target, dist = (torch.zeros(B, L, L, device=device) for _ in range(3))
+    tag, target, dist, first = (torch.zeros(B, L, L, device=device) for _ in range(4))
+    disp = torch.zeros(B, L, L, 2, dtype=torch.long, device=device)
 
     def randint(n, shape):
         return torch.randint(n, shape, generator=gen, device=device)
@@ -130,7 +132,10 @@ def colour_pairs(B, L, n_pairs, dmin, dmax, nc, gen, device="cpu", max_tries=400
             at = (b, p[:, 0], p[:, 1])
             occ[at], key[at] = True, sign * N
             tag[at], target[at], dist[at] = s[own], s[other], d.abs().sum(1).float()
-    return dict(key=key, tag=tag, target=target, occ=occ.float(), dist=dist)
+            disp[at], first[at] = sign * d, float(sign > 0)
+    return dict(
+        key=key, tag=tag, target=target, occ=occ.float(), dist=dist, disp=disp, first=first
+    )
 
 
 def dress(key, gen):
